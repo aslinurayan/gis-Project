@@ -30,6 +30,13 @@ def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.
         folium.TileLayer(
             tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             attr="Esri World Imagery", name="Satellite").add_to(m)
+    elif tiles == "CartoDB positron":
+        # Direct CartoDB URL: name lookup can resolve to a provider that needs an API key.
+        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
+        folium.TileLayer(
+            tiles="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+            attr="&copy; OpenStreetMap contributors &copy; CARTO", name="Light",
+            subdomains="abcd", max_zoom=20).add_to(m)
     else:
         m = folium.Map(location=center, zoom_start=zoom, tiles=tiles, control_scale=True)
     if boundary is not None:
