@@ -179,3 +179,25 @@ def test_dataset_fits_the_modelling_code(location_features, boundary_utm, tmp_pa
     assert set(schema.spatial) == set(S.RASTER_FEATURES) | set(S.DISTANCE_FEATURES)
     n_features = len(schema.spatial) + len(schema.parcel_numeric) + len(schema.categorical)
     assert n_features >= 15
+
+
+# ---------------------------------------------------------------------------
+# Spatial statistics
+# ---------------------------------------------------------------------------
+def test_moran_detects_clustered_values():
+    from src.pipeline.spatial_stats import analyse
+    rng = np.random.default_rng(0)
+    n = 300
+    x, y = rng.uniform(0, 20000, n), rng.uniform(0, 20000, n)
+    clustered = np.exp(7 + x / 10000 + rng.normal(0, 0.1, n))     # smooth east-west trend
+    df = pd.DataFrame({"point_id": np.arange(1, n + 1), C.COL_LON: 32.8, C.COL_LAT: 39.8,
+                       C.COL_X: x, C.COL_Y: y, C.COL_TARGET: clustered})
+    summary, sens, out, _ = analyse(df)
+    g = summary["global_moran"]
+    assert g["I"] > 0.5 and g["p_sim"] < 0.01
+    assert {"HH", "LL"} <= set(out["cluster"])
+    assert len(sens) == 8
+
+    df[C.COL_TARGET] = np.exp(rng.normal(7, 0.4, n))               # spatially random
+    summary, _, _, _ = analyse(df)
+    assert summary["global_moran"]["p_sim"] > 0.01
