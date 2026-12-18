@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "A GIS and ML-Based Land Parcel Valuation System for Decision Support"
+type: software
+authors:
+  - family-names: "Ayan"
+    given-names: "Aslı Nur"
+  - family-names: "[Surname]"
+    given-names: "Ahmet"
+abstract: >-
+  Machine learning land parcel valuation for Gölbaşı, Ankara, with spatial
+  block cross-validation, SHAP explanations, a 30 m value map and price
+  index, and a standalone Streamlit web GIS application. CME434 Geographic
+  Information Systems, Karabük University.
+license: MIT
+keywords: [GIS, land valuation, machine learning, spatial cross-validation, SHAP, Streamlit]
