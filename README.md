@@ -77,8 +77,10 @@ src/
   registry.py          versioned model storage and rollback
   check_public_data.py guard against publishing private listing columns
   make_synthetic_sample.py  synthetic test data (NOT real)
+  pipeline/            data and feature pipeline (study area, GEE, listings, OSM, grid, Moran's I)
 data/
   processed/           Ahmet's dataset files go here (see docs/data_contract.md)
+  layers/              feature layers kept in the backend (GEE GeoTIFFs, OSM GeoPackage)
   templates/           listing template for manual data collection
   sample_synthetic/    generated synthetic test data (git-ignored)
   raw/                 private raw listings with URLs (git-ignored, never published)
@@ -133,6 +135,79 @@ Set `DATA_MODE = "real"` in `src/config.py` to turn the fallback off.
 3. Run steps 1 to 3 above (full training, not `--quick`).
 4. Commit `models/` and `outputs/` so the hosted app starts with the real model.
 5. Fill in Ahmet's surname and student number in `src/config.py`.
+
+---
+
+## Data and feature pipeline (Ahmet's part)
+
+All steps are scripts in `src/pipeline/`, run from the repository root with
+`pip install -r requirements-dev.txt` installed. Only
+steps 1, 2 and 5 need the internet (OSM, Earth Engine); everything after
+that reads the stored layers, so the application never calls an external
+service.
+
+```bash
+# 1. Study area: Gölbaşı boundary from OSM (EPSG:4326 + EPSG:32636 copy, mahalle polygons)
+python -m src.pipeline.study_area
+
+# 2. One-time Earth Engine export (Sentinel-2 RGB composite + 30 m feature stack),
+#    then download both GeoTIFFs from Google Drive into data/layers/gee/
+python -m src.pipeline.gee_export --project YOUR_GCP_PROJECT --wait
+python -m src.pipeline.study_area_figure          # outputs/figures/study_area_sentinel2_rgb.png
+
+# 3. Listings, collected by hand into data/raw/ (git-ignored) with data/templates/listing_template.csv
+python -m src.pipeline.listings data/raw/listings_ahmet.csv --collector Ahmet
+python -m src.pipeline.listings data/raw/listings_asli.csv  --collector Asli
+
+# 4. Merge both files, remove duplicates and outliers (≥ 300 rows must remain)
+python -m src.pipeline.merge_listings
+
+# 5. One-time OSM download for the distance features
+python -m src.pipeline.osm_layers
+
+# 6. Features: 100 m buffer means of the GEE stack, the 30 m feature grid and the dataset
+python -m src.pipeline.raster_features
+python -m src.pipeline.feature_grid               # data/processed/features_grid.parquet
+python -m src.pipeline.build_dataset              # regression_dataset.csv, value_points.gpkg/.shp, data_dictionary.md
+
+# 7. Spatial autocorrelation: Global Moran's I and LISA (results + figures)
+python -m src.pipeline.spatial_stats
+
+# Before every push
+pytest tests/test_data_pipeline.py
+python -m src.check_public_data
+```
+
+| Step | Output | Details |
+|---|---|---|
+| Study area | `data/processed/study_area.geojson`, `study_area_utm36n.geojson`, `mahalleler.geojson` | [docs/gee_export.md](docs/gee_export.md) |
+| Earth Engine | `data/layers/gee/golbasi_s2_rgb_10m.tif`, `golbasi_features_30m.tif`, `gee_export_metadata.json` | Sentinel-2 L2A dry-season median (Cloud Score+ mask), SRTM; settings in [docs/gee_export.md](docs/gee_export.md) |
+| Listings | `data/raw/*_validated.csv` (private) | Manual collection rules and checks: [docs/listing_collection_guide.md](docs/listing_collection_guide.md) |
+| Merge | `data/raw/listings_merged.csv` (private), `outputs/data_cleaning_summary.json` | Rules below |
+| OSM | `data/layers/osm_layers.gpkg`, `osm_metadata.json` | Roads, motorways, schools, hospitals, parks, transit stops, Mogan Lake (district + 5 km) |
+| Features | `data/processed/features_grid.parquet`, `regression_dataset.csv`, `value_points.gpkg`, `value_points_shp/`, `data_dictionary.md` | 20 features: 6 parcel, 5 remote sensing, 9 distance |
+| Spatial statistics | `outputs/spatial_statistics/`, `outputs/figures/moran_scatterplot.png`, `lisa_cluster_map.png` | KNN (k = 8) row-standardised weights, 999 permutations |
+
+**Features.** Parcel: `area_m2`, `zoning`, `kaks`, `gabari`, `title_deed`,
+`from_whom`. Remote sensing (mean in a 100 m buffer, from the exported
+30 m stack): `ndvi`, `ndbi`, `ndwi`, `elevation_m`, `slope_deg`. Distance
+(metres, straight line in EPSG:32636, from the stored OSM layers):
+`dist_center_m` (Kızılay, Ankara), `dist_district_center_m`,
+`dist_main_road_m`, `dist_motorway_m`, `dist_mogan_lake_m`, `dist_school_m`,
+`dist_hospital_m`, `dist_park_m`, `dist_transit_m`. The grid cells are the
+pixels of the Earth Engine stack, so a listing and a grid cell get their
+features in exactly the same way.
+
+**Merging rules** (`src/pipeline/merge_listings.py`): (1) same İlan No → keep
+the earliest; (2) same URL (ignoring protocol, `www.`, query and trailing
+slash) → keep the earliest; (3) same parcel advertised twice (price and area
+within 1 %, points within 50 m) → keep the earliest; (4) outliers:
+log(unit_tl_m2) outside [Q1 − 3·IQR, Q3 + 3·IQR] are removed.
+
+**Privacy.** The public files use a sequential `point_id` instead of İlan No.
+İlan No, URLs and the `point_id` lookup stay in `data/raw/`
+(`regression_dataset_full.csv`, `point_id_lookup.csv`) for the private report
+appendix.
 
 ---
 
