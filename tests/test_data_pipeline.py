@@ -105,7 +105,7 @@ def test_feature_grid_columns_and_cells(location_features, boundary_utm):
     # cell centres sit on the 30 m pixel grid
     x, y = TO_XY.transform(grid[C.COL_LON].to_numpy(), grid[C.COL_LAT].to_numpy())
     frac = (x / C.GRID_RESOLUTION_M - 0.5) % 1
-    assert np.all(np.minimum(frac, 1 - frac) < 1e-3)
+    assert np.all(np.minimum(frac, 1 - frac) < 0.02)   # float32 lon/lat: < 0.6 m
     assert grid["dist_mogan_lake_m"].min() == 0      # cells inside the lake
     assert (grid[list(S.DISTANCE_FEATURES)] >= 0).all().all()
 
@@ -116,8 +116,11 @@ def test_points_and_grid_agree(location_features, boundary_utm):
     grid = build_grid(location_features, boundary_utm).sample(50, random_state=0)
     x, y = TO_XY.transform(grid[C.COL_LON].to_numpy(), grid[C.COL_LAT].to_numpy())
     pts = location_features.at_xy(x, y)
-    cols = location_features.columns
-    np.testing.assert_allclose(pts[cols].to_numpy(), grid[cols].to_numpy(), rtol=1e-4, atol=1e-2)
+    raster = list(S.RASTER_FEATURES)
+    dist = list(S.DISTANCE_FEATURES)
+    np.testing.assert_allclose(pts[raster].to_numpy(), grid[raster].to_numpy(), atol=1e-3)
+    # lon/lat are stored as float32 (~0.3 m), so a distance rounded to the metre may differ by 1 m
+    np.testing.assert_allclose(pts[dist].to_numpy(), grid[dist].to_numpy(), atol=1.0)
 
 
 # ---------------------------------------------------------------------------
