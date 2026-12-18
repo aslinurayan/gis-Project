@@ -118,3 +118,64 @@ def test_points_and_grid_agree(location_features, boundary_utm):
     pts = location_features.at_xy(x, y)
     cols = location_features.columns
     np.testing.assert_allclose(pts[cols].to_numpy(), grid[cols].to_numpy(), rtol=1e-4, atol=1e-2)
+
+
+# ---------------------------------------------------------------------------
+# Listings: merge rules and the final dataset
+# ---------------------------------------------------------------------------
+def _listings(n: int, seed: int = 1) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    r = RADIUS * 0.9 * np.sqrt(rng.uniform(0, 1, n))
+    a = rng.uniform(0, 2 * np.pi, n)
+    lon, lat = Transformer.from_crs(C.CRS_PROJECTED, C.CRS_GEOGRAPHIC, always_xy=True).transform(
+        CX + r * np.cos(a), CY + r * np.sin(a))
+    area = rng.uniform(300, 5000, n).round()
+    unit = np.exp(rng.normal(np.log(3000), 0.4, n))
+    return pd.DataFrame({
+        C.COL_ID: [str(100000 + i + seed * 10000) for i in range(n)],
+        C.COL_URL: [f"https://www.example.com/ilan/{100000 + i + seed * 10000}" for i in range(n)],
+        C.COL_PRICE: (unit * area).round(), C.COL_AREA: area, "zoning": "Residential", "kaks": 0.3,
+        "gabari": 6.5, "title_deed": "Separate Parcel", "from_whom": "Owner",
+        C.COL_LAT: lat, C.COL_LON: lon, C.COL_DATE: "2026-12-18",
+        C.COL_TARGET: (unit * area).round() / area, "collector": f"c{seed}"})
+
+
+def test_merge_rules():
+    from src.pipeline.merge_listings import merge, normalise_url
+    a, b = _listings(160, 1), _listings(160, 2)
+    b.loc[0, C.COL_ID] = a.loc[0, C.COL_ID]                                    # same id
+    b.loc[1, C.COL_URL] = a.loc[1, C.COL_URL].replace("https://www.", "http://") + "/?ref=x"  # same url
+    for col in (C.COL_PRICE, C.COL_AREA, C.COL_LAT, C.COL_LON, C.COL_TARGET):  # same parcel, other agent
+        b.loc[2, col] = a.loc[2, col]
+    b.loc[3, [C.COL_PRICE, C.COL_TARGET]] = [b.loc[3, C.COL_AREA] * 1e6, 1e6]  # extreme unit price
+    df = pd.concat([a, b], ignore_index=True)
+    df[C.COL_DATE] = pd.to_datetime(df[C.COL_DATE])
+    merged, removed, summary = merge(df)
+    assert summary["removed_duplicate_listing_id"] == 1
+    assert summary["removed_duplicate_url"] == 1
+    assert summary["removed_near_duplicate"] == 1
+    assert summary["removed_outliers"] >= 1
+    assert len(merged) + len(removed) == 320 and len(merged) >= 300
+    assert normalise_url("HTTPS://www.Site.com/a/?x=1#y") == "site.com/a"
+
+
+def test_dataset_fits_the_modelling_code(location_features, boundary_utm, tmp_path):
+    """The files load with the model code and give the expected ≥ 15 features."""
+    from src.data_io import build_schema, load_features_grid, load_regression_dataset
+    from src.pipeline.build_dataset import build, shapefile_names
+    from src.pipeline.feature_grid import build_grid
+
+    public, private = build(_listings(320, 3), location_features)
+    assert not set(C.PRIVATE_COLUMNS) & set(public.columns)
+    assert {C.COL_ID, C.COL_URL} <= set(private.columns)
+    assert public["point_id"].tolist() == list(range(1, 321))
+    shapefile_names(public.columns)                     # no collisions
+
+    public.to_csv(tmp_path / "regression_dataset.csv", index=False)
+    build_grid(location_features, boundary_utm).to_parquet(tmp_path / "features_grid.parquet", index=False)
+    ds = load_regression_dataset(tmp_path / "regression_dataset.csv")
+    grid = load_features_grid(tmp_path / "features_grid.parquet")
+    schema = build_schema(ds, grid)
+    assert set(schema.spatial) == set(S.RASTER_FEATURES) | set(S.DISTANCE_FEATURES)
+    n_features = len(schema.spatial) + len(schema.parcel_numeric) + len(schema.categorical)
+    assert n_features >= 15
