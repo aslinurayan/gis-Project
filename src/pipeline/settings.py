@@ -26,8 +26,10 @@ FIGURES_DIR = C.OUTPUTS_DIR / "figures"
 # Nominatim query used to find the OpenStreetMap administrative boundary.
 STUDY_AREA_QUERY = "Gölbaşı, Ankara, Türkiye"
 # Expected area of the district (km²); used only as a sanity check so that a
-# wrong geocoding result (for example Gölbaşı in Adıyaman) is caught.
-STUDY_AREA_EXPECTED_KM2 = (600.0, 900.0)
+# wrong geocoding result (for example Gölbaşı in Adıyaman, ~800 km²) is caught.
+# Published figures for Gölbaşı (Ankara) range from 1,364 km² (General
+# Directorate of Mapping) to 1,650 km²; the OSM polygon is about 1,515 km².
+STUDY_AREA_EXPECTED_KM2 = (1200.0, 1800.0)
 
 STUDY_AREA_4326 = C.STUDY_AREA_BOUNDARY                       # used by the app
 STUDY_AREA_UTM = C.PROCESSED_DIR / "study_area_utm36n.geojson"  # EPSG:32636 copy

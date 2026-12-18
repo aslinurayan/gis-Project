@@ -12,7 +12,8 @@ python -m src.pipeline.study_area
 
 * Source: OpenStreetMap administrative boundary of Gölbaşı, Ankara, found
   with Nominatim through OSMnx (data © OpenStreetMap contributors, ODbL).
-* Sanity checks: the area must be 600-900 km² and the centroid must be inside
+* Sanity checks: the area must be 1,200-1,800 km² (published figures: 1,364-1,650 km²;
+  Gölbaşı in Adıyaman is about 800 km²) and the centroid must be inside
   the Ankara bounding box in `src/config.py`, so that another Gölbaşı (for
   example in Adıyaman) is not used by mistake. If the check fails, find the
   relation id on openstreetmap.org and run
