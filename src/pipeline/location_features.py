@@ -35,4 +35,16 @@ class LocationFeatures:
         x, y = np.asarray(x, float), np.asarray(y, float)
         raster = pd.DataFrame(self.stack.sample(x, y))
         dist = distance_features(x, y, self.indexes)
-        return pd.concat([raster, dist], axis=1)[self.columns].astype(np.float32)
+        return round_features(pd.concat([raster, dist], axis=1)[self.columns])
+
+
+def round_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Round features to the decimals in settings and store them as float32."""
+    from . import settings as S
+    out = df.copy()
+    for c in out.columns:
+        if c in S.FEATURE_DECIMALS:
+            out[c] = out[c].round(S.FEATURE_DECIMALS[c])
+        elif c.startswith("dist_"):
+            out[c] = out[c].round(S.DISTANCE_DECIMALS)
+    return out.astype(np.float32)

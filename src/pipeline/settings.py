@@ -101,6 +101,12 @@ DISTANCE_FEATURES = {
     "dist_transit_m": "transit",
 }
 
+# Decimals kept for each feature. The grid has ~1.7 million cells, and
+# rounding below the accuracy of the data keeps features_grid.parquet well
+# under GitHub's 100 MB file limit. Distances are kept to the metre.
+FEATURE_DECIMALS = {"ndvi": 4, "ndbi": 4, "ndwi": 4, "elevation_m": 1, "slope_deg": 2}
+DISTANCE_DECIMALS = 0
+
 # Lines and polygon outlines are turned into points every DENSIFY_M metres
 # for the nearest-distance search (distance error ≤ DENSIFY_M / 2).
 DENSIFY_M = 10.0
