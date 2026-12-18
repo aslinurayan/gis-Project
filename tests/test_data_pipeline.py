@@ -1,0 +1,120 @@
+"""
+Tests of the data and feature pipeline (src/pipeline) on small SYNTHETIC
+inputs: a circular "district", a fake Earth Engine stack and fake OSM layers.
+No network access is needed. The results say nothing about real values.
+"""
+from __future__ import annotations
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import pytest
+from affine import Affine
+from pyproj import Transformer
+from shapely.geometry import LineString, Point, Polygon
+
+from src import config as C
+from src.pipeline import settings as S
+from src.pipeline.distances import NearestDistance, build_indexes
+from src.pipeline.location_features import LocationFeatures
+from src.pipeline.raster_features import RasterStack, buffer_mean, circular_kernel
+
+TO_XY = Transformer.from_crs(C.CRS_GEOGRAPHIC, C.CRS_PROJECTED, always_xy=True)
+CX, CY = TO_XY.transform(S.DISTRICT_CENTRE[1], S.DISTRICT_CENTRE[2])
+RADIUS = 3000.0
+
+
+@pytest.fixture(scope="module")
+def boundary_utm():
+    return gpd.GeoDataFrame({"name": ["synthetic"]}, geometry=[Point(CX, CY).buffer(RADIUS)],
+                            crs=C.CRS_PROJECTED)
+
+
+@pytest.fixture(scope="module")
+def stack(boundary_utm):
+    x0, y0, x1, y1 = S.grid_origin(boundary_utm.buffer(S.GEE_EXPORT_BUFFER_M).total_bounds)
+    res = C.GRID_RESOLUTION_M
+    w, h = int((x1 - x0) / res), int((y1 - y0) / res)
+    xs = x0 + (np.arange(w) + 0.5) * res
+    ys = y1 - (np.arange(h) + 0.5) * res
+    X, Y = np.meshgrid(xs, ys)
+    data = np.stack([
+        np.clip((X - x0) / (x1 - x0), 0, 1),          # ndvi: increases eastwards
+        np.full_like(X, 0.1),                          # ndbi: constant
+        np.full_like(X, -0.3),                         # ndwi: constant
+        900 + (Y - y0) * 0.01,                         # elevation_m: increases northwards
+        np.full_like(X, 2.0),                          # slope_deg
+    ]).astype(np.float32)
+    data[0, 0:3, 0:3] = np.nan                         # a corner without data
+    return RasterStack(data, list(S.RASTER_FEATURES), Affine(res, 0, x0, 0, -res, y1), C.CRS_PROJECTED)
+
+
+@pytest.fixture(scope="module")
+def layers():
+    def g(geoms):
+        return gpd.GeoDataFrame({"name": [None] * len(geoms)}, geometry=geoms, crs=C.CRS_PROJECTED)
+    return {
+        "main_road": g([LineString([(CX - 5000, CY), (CX + 5000, CY)])]),
+        "motorway": g([LineString([(CX - 5000, CY + 2000), (CX + 5000, CY + 2000)])]),
+        "school": g([Point(CX + 500, CY + 500)]),
+        "hospital": g([Point(CX - 1000, CY)]),
+        "park": g([Point(CX, CY - 800).buffer(200)]),
+        "transit": g([Point(CX + 100, CY)]),
+        "mogan_lake": g([Polygon([(CX - 2500, CY - 2500), (CX - 1500, CY - 2500),
+                                  (CX - 1500, CY - 1500), (CX - 2500, CY - 1500)])]),
+        "city_centre": g([Point(CX, CY + 15000)]),
+        "district_centre": g([Point(CX, CY)]),
+    }
+
+
+@pytest.fixture(scope="module")
+def location_features(stack, layers):
+    return LocationFeatures(buffer_mean(stack), build_indexes(layers))
+
+
+# ---------------------------------------------------------------------------
+def test_grid_origin_is_snapped():
+    assert S.grid_origin((488123.4, 4380011.0, 530002.1, 4421999.9)) == (488100, 4380000, 530010, 4422000)
+
+
+def test_nearest_distance_lines_points_polygons():
+    nd = NearestDistance([LineString([(0, 0), (1000, 0)]), Point(5000, 5000),
+                          Polygon([(2000, 2000), (3000, 2000), (3000, 3000), (2000, 3000)])])
+    d = nd([500, 5000, 2500, 3500], [100, 5003, 2500, 2500])
+    np.testing.assert_allclose(d, [100, 3, 0, 500], atol=S.DENSIFY_M / 2)
+
+
+def test_buffer_mean_keeps_constants_and_ignores_nan(stack):
+    k = circular_kernel(S.RS_BUFFER_M, C.GRID_RESOLUTION_M)
+    assert k.shape == (7, 7) and k[3, 3] == 1 and k[0, 0] == 0
+    b = buffer_mean(stack)
+    inner = b.data[:, 10:-10, 10:-10]
+    assert np.allclose(inner[1], 0.1) and np.allclose(inner[4], 2.0)
+    assert np.isfinite(b.data[0, 2, 2])       # NaN pixel filled from valid neighbours
+    assert np.isnan(b.data[0, 0, 0])          # too little data at the very corner
+
+
+def test_feature_grid_columns_and_cells(location_features, boundary_utm):
+    from src.pipeline.feature_grid import build_grid
+    grid = build_grid(location_features, boundary_utm)
+    expected = [C.COL_GRID_ID, C.COL_LON, C.COL_LAT] + list(S.RASTER_FEATURES) + list(S.DISTANCE_FEATURES)
+    assert list(grid.columns) == expected
+    area = np.pi * RADIUS ** 2 / C.GRID_RESOLUTION_M ** 2
+    assert abs(len(grid) - area) / area < 0.02
+    assert grid[C.COL_GRID_ID].is_unique
+    # cell centres sit on the 30 m pixel grid
+    x, y = TO_XY.transform(grid[C.COL_LON].to_numpy(), grid[C.COL_LAT].to_numpy())
+    frac = (x / C.GRID_RESOLUTION_M - 0.5) % 1
+    assert np.all(np.minimum(frac, 1 - frac) < 1e-3)
+    assert grid["dist_mogan_lake_m"].min() == 0      # cells inside the lake
+    assert (grid[list(S.DISTANCE_FEATURES)] >= 0).all().all()
+
+
+def test_points_and_grid_agree(location_features, boundary_utm):
+    """A listing at a cell centre gets the same features as that cell."""
+    from src.pipeline.feature_grid import build_grid
+    grid = build_grid(location_features, boundary_utm).sample(50, random_state=0)
+    x, y = TO_XY.transform(grid[C.COL_LON].to_numpy(), grid[C.COL_LAT].to_numpy())
+    pts = location_features.at_xy(x, y)
+    cols = location_features.columns
+    np.testing.assert_allclose(pts[cols].to_numpy(), grid[cols].to_numpy(), rtol=1e-4, atol=1e-2)
