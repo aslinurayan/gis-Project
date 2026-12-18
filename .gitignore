@@ -26,3 +26,6 @@ outputs/downloads/
 .DS_Store
 .vscode/
 .idea/
+
+# Buffered copy of the Earth Engine stack (rebuilt by src.pipeline.raster_features)
+data/layers/gee/*_buffer*m.tif
