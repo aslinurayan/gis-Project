@@ -58,6 +58,7 @@ GEE_DRIVE_FOLDER = "cme434_golbasi_gee"
 # and on the same pixel grid as the feature grid (see grid_transform()).
 RASTER_FEATURES = ["ndvi", "ndbi", "ndwi", "elevation_m", "slope_deg"]
 FEATURE_STACK_NAME = "golbasi_features_30m"
+NODATA = -9999.0                # value of masked pixels in the exported stack
 RGB_NAME = "golbasi_s2_rgb_10m"
 
 # Remote-sensing values are averaged in a circular buffer around every point

@@ -99,7 +99,9 @@ def feature_stack(ee, s2_masked, native_proj, crs_transform):
     terrain = (ee.Image.cat([dem.rename("elevation_m"), slope.rename("slope_deg")])
                .resample("bilinear")
                .reproject(crs=C.CRS_PROJECTED, crsTransform=crs_transform))
-    return ee.Image.cat([indices, terrain]).select(S.RASTER_FEATURES).toFloat()
+    # Masked pixels (no cloud-free observation) are written as NODATA so that
+    # the local reader can tell them apart from real zeros.
+    return ee.Image.cat([indices, terrain]).select(S.RASTER_FEATURES).toFloat().unmask(S.NODATA)
 
 
 def rgb_image(s2_masked, native_proj, clip_region):
@@ -158,7 +160,7 @@ def main() -> None:
         "feature_export": {"file": f"{S.FEATURE_STACK_NAME}.tif", "bands": S.RASTER_FEATURES,
                            "crs": C.CRS_PROJECTED, "crs_transform": crs_transform,
                            "bounds_utm": bounds_utm,
-                           "region": f"district boundary + {S.GEE_EXPORT_BUFFER_M} m",
+                           "region": f"district boundary + {S.GEE_EXPORT_BUFFER_M} m", "nodata": S.NODATA,
                            "s2_to_30m": "reduceResolution(mean)", "dem_to_30m": "bilinear"},
         "drive_folder": S.GEE_DRIVE_FOLDER,
     }
