@@ -12,8 +12,10 @@
 
 The land listings ("Satılık Arsa") were collected by hand by the group.
 
-**Live application:** `[add the Streamlit Community Cloud link here]`
-**Archived release (Zenodo DOI):** `[add the DOI badge here after the first release]`
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25422948.svg)](https://doi.org/10.5281/zenodo.25422948)
+
+**Live application:** <https://ankara-golbasi-land-valuation.streamlit.app>  
+**Archived release (Zenodo DOI):** [10.5281/zenodo.25422948](https://doi.org/10.5281/zenodo.25422948) (GitHub release v1.0.0)
 
 > **Disclaimer.** The values produced by this system are model estimates for
 > guidance only. They are not an official appraisal and do not replace a
