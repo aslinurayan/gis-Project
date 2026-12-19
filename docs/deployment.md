@@ -38,4 +38,4 @@ Create a Space with the **Streamlit** SDK, push this repository to it, and set
 - [ ] Full training run (`python -m src.train_models`, `src.explain`, `src.value_map`)
 - [ ] `pytest` passes and `python -m src.check_public_data` prints OK
 - [ ] `models/` and `outputs/` committed
-- [ ] App link and DOI badge added to the README
+- [x] App link and DOI badge added to the README
