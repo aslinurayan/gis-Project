@@ -22,29 +22,50 @@ The land listings ("Satılık Arsa") were collected by hand by the group.
 
 ---
 
-## Data and current results
+## Data and results
 
-* **Listings:** 343 "Satılık Arsa" listings in Gölbaşı collected by hand from
-  sahibinden.com and hepsiemlak.com (December 2026), after removing
-  duplicates, rentals, listings without a location and clear entry errors.
-  Listing numbers, URLs and seller details are kept private.
-* **Features:** 6 ad-detail features and 4 reference distances (Kızılay,
-  Gölbaşı centre, Lake Mogan, Lake Eymir) are always computed; after the
-  Earth Engine and OpenStreetMap steps the pipeline adds 9 OpenStreetMap
-  distances and 8 Earth Engine features (Sentinel-2 NDVI/NDBI/MNDWI, SRTM
-  elevation and slope, VIIRS night lights, WorldCover built-up share,
-  distance to water), 27 in total. See
-  [data/processed/data_dictionary.md](data/processed/data_dictionary.md)
-  for the features in the current build and the source, date and resolution
-  of each one.
+* **Study area:** Gölbaşı district (FAO GAUL 2015 boundary, 905.65 km²),
+  analysed in WGS 84 / UTM 36N (EPSG:32636).
+* **Listings:** 343 "Satılık Arsa" listings collected by hand from
+  hepsiemlak.com (214) and sahibinden.com (129), published 2026-09-11 to
+  2026-12-19, after removing duplicates, rentals, listings without a location
+  and clear entry errors. Median unit price 2,990 TL/m² (range 55 to
+  107,500). Listing numbers, URLs and seller details are kept private.
+* **Features (27):** 6 ad details, 4 reference distances (Kızılay, Gölbaşı
+  centre, Lake Mogan and Lake Eymir shorelines), 9 OpenStreetMap distances
+  (roads, schools, health, parks, transit, shops, residential and industrial
+  land use) and 8 Google Earth Engine variables (Sentinel-2 NDVI, NDBI and
+  MNDWI from 203 scenes in 2025-2026, SRTM elevation and slope, VIIRS night
+  lights, WorldCover built-up share, distance to surface water). Source, date
+  and resolution of each: [data/processed/data_dictionary.md](data/processed/data_dictionary.md).
 * **Spatial autocorrelation:** Global Moran's I of log unit price = 0.675
-  (k = 8, pseudo p = 0.001): prices are strongly clustered. LISA finds
-  High-High clusters in the north (Hacılar, İncek, Karşıyaka, Kızılcaşar) and
-  Low-Low clusters in the rural south (Mahmatlı, Bezirhane, Karagedik,
-  Velihimmetli). See
-  [outputs/spatial_autocorrelation/](outputs/spatial_autocorrelation/).
-* **Models:** see [outputs/model_comparison.md](outputs/model_comparison.md)
-  and [outputs/training_summary.json](outputs/training_summary.json).
+  (k = 8, z = 26.66, pseudo p = 0.001). LISA: 87 High-High listings in the
+  north (İncek, Hacılar, Kızılcaşar, Karşıyaka), 65 Low-Low in the rural south
+  (Mahmatlı, Bezirhane, Karagedik Aydın, Çimşit), 5 spatial outliers.
+  See [outputs/spatial_autocorrelation/](outputs/spatial_autocorrelation/).
+* **Models** (5-fold spatial block CV on 2 km blocks, 20 tuning trials each;
+  hold-out = 75 listings in whole blocks):
+
+  | Model | CV R² | CV RMSE (TL/m²) | CV R² (log) | Test R² | Test R² (log) |
+  |---|---|---|---|---|---|
+  | **XGBoost (selected)** | 0.530 | 9,778 | 0.749 | −0.671 | 0.644 |
+  | LightGBM | 0.515 | 9,935 | 0.744 | 0.294 | 0.683 |
+  | Random Forest | 0.443 | 10,646 | 0.768 | 0.381 | 0.591 |
+  | Extra Trees | 0.431 | 10,757 | 0.742 | 0.214 | 0.618 |
+
+  XGBoost was chosen by cross-validated RMSE before the hold-out blocks were
+  scored. The hold-out blocks are cheaper and less varied than the rest
+  (standard deviation 5,096 TL/m²), so a few over-predicted parcels make its
+  raw-scale test R² negative; on the log scale it is 0.644. Residual Moran's I
+  of the selected model is −0.026 (pseudo p = 0.217). Full table:
+  [outputs/model_comparison.md](outputs/model_comparison.md).
+* **SHAP:** the strongest drivers are parcel area, KAKS, distance to Kızılay,
+  field zoning, distance to shops, hospitals and industrial land, night
+  lights and distance to Gölbaşı centre ([outputs/shap/](outputs/shap/)).
+* **Value map:** 999,791 cells of 30 m for a 500 m² residential reference
+  parcel (KAKS 0.30); median 5,836 TL/m², 5th to 95th percentile 1,832 to
+  25,050 TL/m². Price index (median = 100): 30.95 % of the district below 70
+  and 27.79 % above 160 ([outputs/value_map/](outputs/value_map/)).
 
 ## What the system does
 
