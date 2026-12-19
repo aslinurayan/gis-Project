@@ -3,10 +3,12 @@ message: "If you use this software, please cite it as below."
 title: "A GIS and ML-Based Land Parcel Valuation System for Decision Support"
 type: software
 authors:
-  - family-names: "Ayan"
-    given-names: "Aslı Nur"
-  - family-names: "[Surname]"
+  - family-names: "DAŞLI"
     given-names: "Ahmet"
+  - family-names: "AYAN"
+    given-names: "Aslı Nur"
+  - family-names: "ERSİN"
+    given-names: "Furkan"
 abstract: >-
   Machine learning land parcel valuation for Gölbaşı, Ankara, with spatial
   block cross-validation, SHAP explanations, a 30 m value map and price

@@ -11,7 +11,7 @@ from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Project identity (shown on every page of the web app, in the README and in
-# every report figure). Fill in the missing surname and student number.
+# every report figure).
 # ---------------------------------------------------------------------------
 PROJECT_TITLE = "A GIS and ML-Based Land Parcel Valuation System for Decision Support"
 COURSE = "CME434 Geographic Information Systems, Karabük University"
@@ -19,8 +19,9 @@ SUPERVISOR = "Dr. Öğr. Üyesi Sohaib K. M. Abujayyab"
 
 # (full name, student number)
 GROUP_MEMBERS: list[tuple[str, str]] = [
-    ("Aslı Nur Ayan", "2110213045"),
-    ("Ahmet [Surname]", "[Student number]"),
+    ("Ahmet DAŞLI", "2210213030"),
+    ("Aslı Nur AYAN", "2110213045"),
+    ("Furkan ERSİN", "2110213074"),
 ]
 
 STUDY_AREA_NAME = "Gölbaşı District, Ankara, Türkiye"
