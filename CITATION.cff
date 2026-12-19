@@ -2,6 +2,10 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "A GIS and ML-Based Land Parcel Valuation System for Decision Support"
 type: software
+doi: 10.5281/zenodo.25422948
+repository-code: "https://github.com/aslinurayan/gis-Project"
+url: "https://ankara-golbasi-land-valuation.streamlit.app"
+version: 1.0.0
 authors:
   - family-names: "DAŞLI"
     given-names: "Ahmet"
