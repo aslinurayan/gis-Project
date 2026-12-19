@@ -225,6 +225,8 @@ def page_map(basemap):
         M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP)
         out = st_folium(m, height=560, use_container_width=True, key="map_main",
                         returned_objects=["last_clicked", "last_object_clicked"])
+        st.markdown("**Dots = listings**, coloured by their asking price compared with the model's estimate: "
+                    + class_legend() + " (±15 % = Fair). Click a dot to see its details.", unsafe_allow_html=True)
     with right:
         pt = clicked_point(out)
         if pt is None:
@@ -243,8 +245,19 @@ def page_map(basemap):
         c1.metric("Predicted unit value", f"{r['unit_tl_m2']:,.0f} TL/m²")
         c2.metric("Price index", f"{r['index']:.0f}", help="Study-area median = 100")
         st.metric("Predicted value of the whole parcel", S.fmt_tl(r["unit_tl_m2"] * parcel[C.COL_AREA]))
+        diff = r["index"] - 100
+        where = (f"{abs(diff):.0f} % more expensive than" if diff > 0.5 else
+                 f"{abs(diff):.0f} % cheaper than" if diff < -0.5 else "about the same as")
+        explain(f"A {parcel[C.COL_AREA]:,.0f} m² {parcel['zoning'].lower()} parcel at this point is estimated at "
+                f"<b>{r['unit_tl_m2']:,.0f} TL/m²</b>, about <b>{S.fmt_tl(r['unit_tl_m2'] * parcel[C.COL_AREA])}</b> "
+                f"in total. With a price index of {r['index']:.0f}, this location is {where} a typical location "
+                f"in Gölbaşı (index 100).")
         lst, dist = nearest_listing(lp, lon, lat)
         with st.expander(f"Nearest listing ({dist:,.0f} m away)", expanded=dist < 60):
+            if pd.notna(lst.get("ratio_ask_to_pred")):
+                pct = (lst["ratio_ask_to_pred"] - 1) * 100
+                st.markdown(f"Its asking price is **{abs(pct):.0f} % {'above' if pct >= 0 else 'below'}** the "
+                            f"model's estimate, so it is classed as **{lst['value_class']}**.")
             st.dataframe(lst[[c for c in PARCEL_POPUP if c in lst.index]].to_frame("value"), width="stretch")
         with st.expander("Location features used by the model (from the local feature store)"):
             feats = {k: v for k, v in r["features"].items() if k not in ("inside_grid",)}
@@ -312,9 +325,20 @@ def page_fair_price(basemap):
     st.markdown(f"<div style='font-size:1.6rem;font-weight:700;color:{color}'>{label.upper()}</div>"
                 f"<div>Fair band: {pred_total * (1 - tol):,.0f} – {pred_total * (1 + tol):,.0f} TL "
                 f"(±{tol * 100:.0f} %)</div>", unsafe_allow_html=True)
+    pct = (ratio - 1) * 100
+    if label == "Fair":
+        verdict = (f"is within ±{tol * 100:.0f} % of the estimate, so it is <b>fair</b>")
+    elif label == "Overpriced":
+        verdict = (f"is more than {tol * 100:.0f} % above the estimate, so it is <b>overpriced</b>; "
+                   f"a fair price would be at most {S.fmt_tl(pred_total * (1 + tol))}")
+    else:
+        verdict = (f"is more than {tol * 100:.0f} % below the estimate, so it is <b>underpriced</b>, a possible "
+                   f"bargain (check the listing for a reason, such as a shared title)")
+    explain(f"The asking price ({S.fmt_tl(asking)}) is <b>{abs(pct):.0f} % {'above' if pct >= 0 else 'below'}</b> "
+            f"the model's estimate for this parcel ({S.fmt_tl(pred_total)}). It {verdict}.")
     near = lp.assign(dist_m=np.hypot((lp[C.COL_LON] - lon) * np.cos(np.radians(lat)), lp[C.COL_LAT] - lat) * 111_320)
     near = near[near["dist_m"] > 1].nsmallest(5, "dist_m")
-    st.markdown("**Comparable listings nearby**")
+    st.markdown("**Comparable listings nearby** (the five closest listings, to compare prices)")
     st.dataframe(near[["dist_m", "zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class"]]
                  .round(0), width="stretch", hide_index=True)
 
@@ -332,11 +356,13 @@ def page_search(basemap):
     amin, amax = c2.slider("Area (m²)", 0, int(lp[C.COL_AREA].quantile(0.99)) + 1,
                            (0, int(lp[C.COL_AREA].quantile(0.99)) + 1))
     zonings = c3.multiselect("Zoning", sorted(lp["zoning"].unique()), default=sorted(lp["zoning"].unique()))
-    classes = st.multiselect("Value class", ["Underpriced", "Fair", "Overpriced"], default=["Underpriced", "Fair"])
+    classes = st.multiselect("Value class", ["Underpriced", "Fair", "Overpriced"], default=["Underpriced", "Fair"],
+                             help=GLOSSARY["Underpriced / Fair / Overpriced"])
     top = st.slider("Show the best N options", 5, 100, 20)
     f = lp[(lp[C.COL_PRICE] <= budget) & lp[C.COL_AREA].between(amin, amax) & lp["zoning"].isin(zonings)
            & lp["value_class"].isin(classes)].sort_values("ratio_ask_to_pred")
-    st.write(f"**{len(f)}** listings match. Best value first (lowest asking price relative to the predicted value).")
+    st.write(f"**{len(f)}** listings match. Best value first: listings whose asking price is lowest compared "
+             f"with the model's estimate come first.")
     best = f.head(top).reset_index(drop=True)
     m = M.base_map(map_center(), 12, basemap, S.boundary())
     M.add_listings(m, lp, "value_class", {k: "#cccccc" for k in S.CLASS_COLORS}, name="All listings", radius=3)
@@ -371,8 +397,12 @@ def page_scenarios(basemap):
         if not cols:
             st.warning("The feature grid has no distance columns that the scenario tool can change.")
         else:
-            kind = st.selectbox("Facility type", list(cols), help=f"Changes the column: {cols}")
-            st.write("Click on the map where the new facility would be built.")
+            st.markdown("Imagine a new metro station, park, school, hospital or main road. Pick its type, **click "
+                        "on the map where it would be built**, then press **Run scenario**. The map then shows how "
+                        "the value of nearby land would change: green = value goes up, red = value goes down.")
+            kind = st.selectbox("Facility type", list(cols),
+                                help="The model recalculates the distance from every nearby cell to the nearest "
+                                     "facility of this type and predicts the value again.")
             m = M.base_map(map_center(), 12, basemap, S.boundary())
             pt = st.session_state.get("scenario_point")
             if pt:
@@ -413,23 +443,40 @@ def page_scenarios(basemap):
                 c3.metric("Mean change, 1-3 km", f"{ch['pct'][(dist > 1000) & (dist <= 3000)].mean():+.1f} %"
                           if ((dist > 1000) & (dist <= 3000)).any() else "-")
                 c4.metric("Largest change", f"{ch['pct'].max():+.1f} %")
+                near = ch['pct'][dist <= 1000]
+                if len(near):
+                    explain(f"Building a new <b>{kind.lower()}</b> here would change the value of land within 1 km "
+                            f"by <b>{near.mean():+.1f} %</b> on average, according to the model. Land farther "
+                            f"away is affected less, because other facilities of this type are already closer.")
                 st.caption("Distances of the affected cells were recomputed locally as min(old distance, "
                            "distance to the new facility); the model then re-predicted those cells.")
 
     with tab2:
+        st.markdown("Take one parcel and change its **building rights (KAKS / emsal)** or its **zoning**. "
+                    "KAKS is how much floor area may be built: KAKS 0.30 on a 500 m² parcel allows 150 m². "
+                    "**Current** is the value with the parcel details below; **Scenario** is the value with "
+                    "the new KAKS and zoning.")
         pt = st.session_state.get("last_point") or (map_center()[1], map_center()[0])
         st.write(f"Parcel location: {pt[1]:.5f} N, {pt[0]:.5f} E (click a location on the "
                  f"'Map & valuation' page to change it).")
         parcel = parcel_inputs("scen")
         base = S.predict_point(pt[0], pt[1], parcel)["unit_tl_m2"]
-        new_kaks = st.slider("New KAKS (emsal)", 0.05, 3.0, 0.6 if parcel["kaks"] < 0 else min(parcel["kaks"] + 0.3, 3.0), 0.05)
+        st.markdown("**The change to test**")
+        new_kaks = st.slider("New KAKS (emsal)", 0.05, 3.0, 0.6 if parcel["kaks"] < 0 else min(parcel["kaks"] + 0.3, 3.0), 0.05,
+                             help=GLOSSARY["KAKS (emsal)"])
         new_zoning = st.selectbox("New zoning", C.CATEGORICAL_FEATURES["zoning"],
-                                  index=C.CATEGORICAL_FEATURES["zoning"].index(parcel["zoning"]))
+                                  index=C.CATEGORICAL_FEATURES["zoning"].index(parcel["zoning"]),
+                                  help=GLOSSARY["Zoning (imar durumu)"])
         after = S.predict_point(pt[0], pt[1], {**parcel, "kaks": new_kaks, "zoning": new_zoning})["unit_tl_m2"]
         c1, c2, c3 = st.columns(3)
         c1.metric("Current", f"{base:,.0f} TL/m²")
         c2.metric("Scenario", f"{after:,.0f} TL/m²", f"{(after / base - 1) * 100:+.1f} %")
         c3.metric("Parcel value change", S.fmt_tl((after - base) * parcel[C.COL_AREA]))
+        chg = (after / base - 1) * 100
+        explain(f"With KAKS <b>{new_kaks:.2f}</b> and <b>{new_zoning.lower()}</b> zoning, this parcel would be worth "
+                f"<b>{after:,.0f} TL/m²</b> instead of {base:,.0f} TL/m² ({chg:+.1f} %), a change of "
+                f"<b>{S.fmt_tl((after - base) * parcel[C.COL_AREA])}</b> for the whole parcel.")
+        st.markdown("**Value at every KAKS level** (same location and zoning)")
         ks = np.round(np.arange(0.05, 2.05, 0.05), 2)
         rows = [{"KAKS": k, "TL/m²": S.predict_point(pt[0], pt[1], {**parcel, "kaks": float(k), "zoning": new_zoning})["unit_tl_m2"]}
                 for k in ks]
@@ -438,7 +485,10 @@ def page_scenarios(basemap):
                    "that do not occur in the listings are not reliable.")
 
     with tab3:
-        k = st.slider("KAKS of the standard parcel everywhere", 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05)
+        st.markdown("Give the standard parcel the same KAKS everywhere in the district and see how the whole "
+                    "value map would change, for example if the plan allowed more building everywhere.")
+        k = st.slider("KAKS of the standard parcel everywhere", 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05,
+                      help=GLOSSARY["KAKS (emsal)"])
         if st.button("Predict the whole area with this KAKS"):
             new = predict_grid(b, g, {"kaks": k})
             st.session_state["area_kaks"] = (k, new)
@@ -490,7 +540,10 @@ def page_index(basemap):
     M.add_legend(m, "Price index", M.INDEX_LEGEND)
     st_folium(m, height=560, use_container_width=True, key="map_index", returned_objects=[])
     share = index_class(idx).value_counts(normalize=True).reindex(INDEX_LABELS) * 100
+    st.markdown("**How much of Gölbaşı falls in each price class** (share of the 30 m cells, %)")
     st.bar_chart(share.rename("Share of the study area (%)"))
+    explain(f"{share.iloc[-1]:.0f} % of the district is more than 60 % above the typical location (index over "
+            f"160) and {share.iloc[0]:.0f} % is more than 30 % below it (index under 70).")
 
 
 def page_upload(basemap):
@@ -663,8 +716,13 @@ def page_performance(_basemap):
                      width="stretch", hide_index=True)
     if (out / "training_summary.json").exists():
         s = json.loads((out / "training_summary.json").read_text())
+        explain(f"The selected model explains about <b>{s['spatial_cv']['R2_log'] * 100:.0f} %</b> of the "
+                f"differences in log price (R² {s['spatial_cv']['R2_log']:.2f}) and {s['spatial_cv']['R2'] * 100:.0f} % "
+                f"in TL/m² when it is tested on areas it has never seen. Its typical error is large for single "
+                f"parcels (mean absolute error {s['spatial_cv']['MAE_TL_m2']:,.0f} TL/m²), so the app is best "
+                f"used to compare locations and prices, not as an exact appraisal.")
         c1, c2, c3 = st.columns(3)
-        c1.metric("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}")
+        c1.metric("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}", help=GLOSSARY["R²"])
         c2.metric("Random K-fold R² (same model)", f"{s['random_cv_same_model']['R2']:.3f}",
                   help="Random CV ignores spatial autocorrelation and is usually optimistic.")
         if s.get("residual_morans_i"):
