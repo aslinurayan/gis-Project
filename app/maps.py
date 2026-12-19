@@ -12,6 +12,10 @@ from pyproj import Transformer
 from src import config as C
 from src.value_map import INDEX_COLORS, INDEX_LABELS
 
+# Map style shared by every page (matches the app theme in app/ui.py).
+BOUNDARY_STYLE = {"color": "#11635c", "weight": 2.5, "dashArray": "6 4", "fillOpacity": 0}
+MARKER_EDGE = "#ffffff"
+
 _LL_TO_MERC = Transformer.from_crs(C.CRS_GEOGRAPHIC, "EPSG:3857", always_xy=True)
 _MERC_TO_LL = Transformer.from_crs("EPSG:3857", C.CRS_GEOGRAPHIC, always_xy=True)
 
@@ -41,7 +45,7 @@ def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.
         m = folium.Map(location=center, zoom_start=zoom, tiles=tiles, control_scale=True)
     if boundary is not None:
         folium.GeoJson(boundary.to_crs(C.CRS_GEOGRAPHIC).__geo_interface__, name="Study area",
-                       style_function=lambda f: {"color": "#222", "weight": 2, "fillOpacity": 0},
+                       style_function=lambda f: BOUNDARY_STYLE,
                        interactive=False).add_to(m)
     return m
 
@@ -85,10 +89,13 @@ def index_overlay(m, lon, lat, index_values, opacity=0.7):
 
 def legend_html(title: str, items: list[tuple[str, str]]) -> str:
     rows = "".join(
-        f'<div><span style="display:inline-block;width:14px;height:14px;background:{c};'
-        f'margin-right:6px;border:1px solid #555"></span>{l}</div>' for l, c in items)
-    return (f'<div style="font-size:12px;line-height:18px;background:rgba(255,255,255,0.9);'
-            f'padding:6px 8px;border-radius:4px;border:1px solid #bbb"><b>{title}</b>{rows}</div>')
+        f'<div style="display:flex;align-items:center;gap:7px"><span style="display:inline-block;width:13px;'
+        f'height:13px;background:{c};border-radius:3px;border:1px solid rgba(0,0,0,0.25)"></span>{l}</div>'
+        for l, c in items)
+    return (f'<div style="font-family:sans-serif;font-size:12px;line-height:19px;color:#1d2b2a;'
+            f'background:rgba(255,255,255,0.94);padding:8px 11px;border-radius:10px;'
+            f'border:1px solid #d3ddd8;border-top:3px solid #d9952b;box-shadow:0 2px 6px rgba(0,0,0,0.12)">'
+            f'<div style="font-weight:700;margin-bottom:3px">{title}</div>{rows}</div>')
 
 
 def add_legend(m, title, items):
@@ -121,7 +128,7 @@ def add_listings(m, df: pd.DataFrame, color_col: str | None = None, colors: dict
         color = colors.get(r[color_col], "#333") if color_col and colors else "#333"
         html = "<br>".join(f"<b>{labels.get(c, c)}</b>: {_fmt(r[c])}" for c in popup_cols if c in r.index)
         folium.CircleMarker(
-            location=[r[C.COL_LAT], r[C.COL_LON]], radius=radius, color="#222", weight=0.7,
+            location=[r[C.COL_LAT], r[C.COL_LON]], radius=radius, color=MARKER_EDGE, weight=1.2,
             fill=True, fill_color=color, fill_opacity=0.9,
             tooltip=f"#{i}", popup=folium.Popup(html, max_width=280) if html else None,
         ).add_to(fg)

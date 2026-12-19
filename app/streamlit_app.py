@@ -228,7 +228,7 @@ def page_map(basemap):
             M.index_overlay(m, g[C.COL_LON], g[C.COL_LAT], idx)
             M.add_legend(m, "Price index", M.INDEX_LEGEND)
         M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP, labels=DISPLAY)
-        out = st_folium(m, height=560, use_container_width=True, key="map_main",
+        out = st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_main",
                         returned_objects=["last_clicked", "last_object_clicked"])
         st.markdown("**Dots = listings**, coloured by their asking price compared with the model's estimate: "
                     + class_legend() + " (±15 % = Fair). Click a dot to see its details.", unsafe_allow_html=True)
@@ -304,7 +304,7 @@ def page_fair_price(basemap):
         if last:
             import folium
             folium.Marker([last[1], last[0]]).add_to(m)
-        out = st_folium(m, height=380, use_container_width=True, key="map_fair", returned_objects=["last_clicked"])
+        out = st_folium(m, height=U.MAP_HEIGHT_SMALL, use_container_width=True, key="map_fair", returned_objects=["last_clicked"])
         pt = clicked_point(out) or last or (map_center()[1], map_center()[0])
         st.session_state["last_point"] = pt
         c1, c2 = st.columns(2)
@@ -379,9 +379,10 @@ def page_search(basemap):
     import folium
     for i, r in best.iterrows():
         folium.Marker([r[C.COL_LAT], r[C.COL_LON]], icon=folium.DivIcon(
-            html=f"<div style='font-size:11px;font-weight:700;color:#000;margin:-18px 0 0 6px'>{i + 1}</div>")).add_to(m)
+            html=f"<div style='font-size:11px;font-weight:800;color:#0c4a45;margin:-18px 0 0 6px;"
+                 f"text-shadow:0 0 3px #fff,0 0 3px #fff'>{i + 1}</div>")).add_to(m)
     M.add_legend(m, "Value class", [(k, S.CLASS_COLORS[k]) for k in ("Underpriced", "Fair", "Overpriced")])
-    st_folium(m, height=520, use_container_width=True, key="map_search", returned_objects=[])
+    st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_search", returned_objects=[])
     show = best.copy()
     show.index = show.index + 1
     show["asking/predicted %"] = (show["ratio_ask_to_pred"] * 100).round(0)
@@ -423,7 +424,7 @@ def page_scenarios(basemap):
                 rgba, bnd = M.grid_image(ch["lon"], ch["lat"], ch["pct"], cmap="RdYlGn", vmin=-ch["vmax"], vmax=ch["vmax"])
                 M.add_overlay(m, rgba, bnd, "Change (%)")
                 M.add_legend(m, "Change in value (%)", M.continuous_legend_items(-ch["vmax"], ch["vmax"], "RdYlGn", unit="%"))
-            out = st_folium(m, height=500, use_container_width=True, key="map_scen", returned_objects=["last_clicked"])
+            out = st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_scen", returned_objects=["last_clicked"])
             new_pt = clicked_point(out)
             if new_pt and new_pt != pt:
                 st.session_state["scenario_point"] = new_pt
@@ -513,7 +514,7 @@ def page_scenarios(basemap):
             rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], pct, cmap="RdYlGn", vmin=-v, vmax=v)
             M.add_overlay(m, rgba, bnd, "Change (%)")
             M.add_legend(m, "Change in value (%)", M.continuous_legend_items(-v, v, "RdYlGn", unit="%"))
-            st_folium(m, height=450, use_container_width=True, key="map_kaks", returned_objects=[])
+            st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_kaks", returned_objects=[])
 
 
 def page_index(basemap):
@@ -553,7 +554,7 @@ def page_index(basemap):
         st.dataframe(nbi.drop(columns="geometry").sort_values("price_index", ascending=False).round(1),
                      width="stretch", hide_index=True)
     M.add_legend(m, "Price index", M.INDEX_LEGEND)
-    st_folium(m, height=560, use_container_width=True, key="map_index", returned_objects=[])
+    st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_index", returned_objects=[])
     share = index_class(idx).value_counts(normalize=True).reindex(INDEX_LABELS) * 100
     U.section("How much of Gölbaşı falls in each price class")
     st.caption("Share of the 30 m cells, in %.")
@@ -701,7 +702,7 @@ def page_upload(basemap):
                     mm = M.base_map(map_center(), 11, basemap, S.boundary())
                     rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], vals, vmin=vmin, vmax=vmax)
                     M.add_overlay(mm, rgba, bnd, title)
-                    st_folium(mm, height=360, use_container_width=True, key=key, returned_objects=[])
+                    st_folium(mm, height=U.MAP_HEIGHT_SMALL, use_container_width=True, key=key, returned_objects=[])
         U.section("Model versions")
         reg = pd.DataFrame(registry.list_versions())
         if len(reg):
