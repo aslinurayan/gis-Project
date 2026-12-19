@@ -59,7 +59,15 @@ def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.
                        interactive=False, control=False).add_to(m)
         folium.GeoJson(gj, name="Study area boundary", style_function=lambda f: BOUNDARY_STYLE,
                        interactive=False).add_to(m)
-    # A button (top right) to switch the map layers on and off; it lists every layer added later too.
+    return m
+
+
+def finish(m: folium.Map) -> folium.Map:
+    """Add the layer switch (top right) as the very last element.
+
+    The layer control's script refers to the layers by name, so it must come
+    after them: added earlier, the browser stops with an error and the map
+    stays empty. Call this just before st_folium()."""
     folium.LayerControl(position="topright", collapsed=True).add_to(m)
     return m
 
