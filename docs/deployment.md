@@ -35,7 +35,6 @@ Create a Space with the **Streamlit** SDK, push this repository to it, and set
 ## 4. Before the final release
 
 - [ ] Real `data/processed/` files in place and `DATA_MODE = "real"` in `src/config.py`
-- [ ] Ahmet's surname and student number in `src/config.py` and `CITATION.cff`
 - [ ] Full training run (`python -m src.train_models`, `src.explain`, `src.value_map`)
 - [ ] `pytest` passes and `python -m src.check_public_data` prints OK
 - [ ] `models/` and `outputs/` committed

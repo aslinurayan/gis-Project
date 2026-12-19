@@ -4,12 +4,13 @@
 **Supervisor:** Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 **Study area:** Gölbaşı District, Ankara, Türkiye
 
-| Group member | Student number | Main responsibility |
-|---|---|---|
-| Aslı Nur Ayan | 2110213045 | Machine learning models, spatial cross-validation, SHAP, 30 m value map and price index, web GIS application |
-| Ahmet [Surname] | [Student number] | Study area and Google Earth Engine, listing template and merge, feature engineering (≥15 features), dataset files, Moran's I and LISA |
+| Group member | Student number |
+|---|---|
+| Ahmet DAŞLI | 2210213030 |
+| Aslı Nur AYAN | 2110213045 |
+| Furkan ERSİN | 2110213074 |
 
-Both members collect 150 "Satılık Arsa" listings each by hand.
+The land listings ("Satılık Arsa") were collected by hand by the group.
 
 **Live application:** `[add the Streamlit Community Cloud link here]`
 **Archived release (Zenodo DOI):** `[add the DOI badge here after the first release]`
@@ -132,7 +133,6 @@ Set `DATA_MODE = "real"` in `src/config.py` to turn the fallback off.
 2. Run `python -m src.check_public_data` and fix anything it reports.
 3. Run steps 1 to 3 above (full training, not `--quick`).
 4. Commit `models/` and `outputs/` so the hosted app starts with the real model.
-5. Fill in Ahmet's surname and student number in `src/config.py`.
 
 ---
 
