@@ -48,5 +48,55 @@
     },
     "file": "model_v1.joblib",
     "notes": "Initial training (src.train_models)."
+  },
+  {
+    "version": "v2",
+    "model": "xgboost",
+    "trained_at": "2026-12-19 16:14 UTC",
+    "n_train": 343,
+    "data_mode": "real",
+    "metrics": {
+      "spatial_cv": {
+        "R2": 0.5298930817752256,
+        "RMSE_TL_m2": 9778.401951454533,
+        "MAE_TL_m2": 3520.962941878607,
+        "MAPE_pct": 64.42626872223458,
+        "R2_log": 0.748945272798727
+      },
+      "holdout_test": {
+        "R2": -0.6713260281055158,
+        "RMSE_TL_m2": 6588.640782389255,
+        "MAE_TL_m2": 2799.1116008786153,
+        "MAPE_pct": 77.20507072971999,
+        "R2_log": 0.6439262636602936
+      },
+      "random_cv": {
+        "R2": 0.4455586661659241,
+        "RMSE_TL_m2": 10619.336043097477,
+        "MAE_TL_m2": 3660.614840947984,
+        "MAPE_pct": 58.08802446677785,
+        "R2_log": 0.7744179056425516
+      },
+      "residual_morans_i": {
+        "I": -0.025541049692667395,
+        "expected_I": -0.003745318352059925,
+        "p_value": 0.217,
+        "k": 8
+      },
+      "cv_block_size_m": 2000,
+      "n_folds": 5
+    },
+    "params": {
+      "colsample_bytree": 0.5027610585618012,
+      "learning_rate": 0.11506408247250169,
+      "max_depth": 2,
+      "min_child_weight": 8,
+      "n_estimators": 824,
+      "reg_alpha": 0.1,
+      "reg_lambda": 5.952730245823973,
+      "subsample": 0.6296178606936361
+    },
+    "file": "model_v2.joblib",
+    "notes": "Initial training (src.train_models)."
   }
 ]
