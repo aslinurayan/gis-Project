@@ -1,0 +1,95 @@
+{
+  "n": 343,
+  "main_result": {
+    "variable": "log(unit_tl_m2)",
+    "weights": "kNN k=8, row-standardised",
+    "I": 0.6749571171609545,
+    "expected_I": -0.0029239766081871343,
+    "z_sim": 26.660533542418854,
+    "p_sim": 0.001
+  },
+  "interpretation": "Moran's I = 0.675 against an expected -0.003 under spatial randomness (z = 26.66, pseudo p = 0.001, 999 permutations): significant positive (clustered) spatial autocorrelation. Listings with high (low) unit prices tend to be near other listings with high (low) unit prices, so location features are needed and random K-fold validation would be optimistic; this is why the models are validated with spatial block cross-validation.",
+  "lisa_cluster_counts": {
+    "Not significant": 186,
+    "High-High": 87,
+    "Low-High": 1,
+    "Low-Low": 65,
+    "High-Low": 4
+  },
+  "lisa_high_high_neighbourhoods": {
+    "İncek Mah.": 20,
+    "Hacılar Mah.": 18,
+    "Kızılcaşar Mah.": 17,
+    "Karşıyaka Mah.": 15,
+    "Tulumtaş Mah.": 6
+  },
+  "lisa_low_low_neighbourhoods": {
+    "Mahmatlı Mah.": 19,
+    "Bezirhane Mah.": 8,
+    "Karagedik Aydın Mah.": 7,
+    "Çimşit Mah.": 6,
+    "Velihimmetli Mah.": 5
+  },
+  "sensitivity": [
+    {
+      "variable": "log(unit_tl_m2)",
+      "weights": "kNN k=5, row-standardised",
+      "I": 0.6800754471946917,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 21.53463683720737,
+      "p_norm": 7.377050084202779e-103,
+      "z_sim": 21.812789060447887,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "unit_tl_m2",
+      "weights": "kNN k=5, row-standardised",
+      "I": 0.48031712439615026,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 15.23635489617054,
+      "p_norm": 2.0287740378582577e-52,
+      "z_sim": 15.774630969752435,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "log(unit_tl_m2)",
+      "weights": "kNN k=8, row-standardised",
+      "I": 0.6749571171609545,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 27.043321297258586,
+      "p_norm": 4.576765131703991e-161,
+      "z_sim": 26.660533542418854,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "unit_tl_m2",
+      "weights": "kNN k=8, row-standardised",
+      "I": 0.45945555100773533,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 18.446123135056016,
+      "p_norm": 5.602284666973222e-76,
+      "z_sim": 19.695445857700854,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "log(unit_tl_m2)",
+      "weights": "kNN k=12, row-standardised",
+      "I": 0.6702442056567478,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 33.26116926432718,
+      "p_norm": 1.4075044355782328e-242,
+      "z_sim": 33.57514623479275,
+      "p_sim": 0.001
+    },
+    {
+      "variable": "unit_tl_m2",
+      "weights": "kNN k=12, row-standardised",
+      "I": 0.44694582991931725,
+      "expected_I": -0.0029239766081871343,
+      "z_norm": 22.228019945144204,
+      "p_norm": 1.8407645220161239e-109,
+      "z_sim": 22.237995995217513,
+      "p_sim": 0.001
+    }
+  ]
+}
