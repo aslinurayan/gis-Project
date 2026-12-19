@@ -114,6 +114,20 @@ def test_scenario_new_station_raises_nearby_values(sample, trained):
     assert np.all(np.isfinite(after - before))
 
 
+def test_distance_to_lines_points_and_polygons():
+    import shapely
+    from src.build_features import distance_to
+    line = shapely.LineString([(0, 0), (1000, 0)])
+    square = shapely.box(2000, 2000, 3000, 3000)
+    x = np.array([500.0, 500.0, 2500.0, 3500.0])
+    y = np.array([0.0, 300.0, 2500.0, 2500.0])
+    d = distance_to([line, square], x, y)
+    assert d[0] < 6                      # on the line (10 m densification)
+    assert abs(d[1] - 300) < 6           # 300 m from the line
+    assert d[2] == 0                     # inside the polygon
+    assert abs(d[3] - 500) < 6           # 500 m east of the polygon
+
+
 def test_turkish_listing_categories_are_mapped():
     from src.data_io import normalise_category
     assert normalise_category("zoning", "İmarlı - Konut") == "Residential"
