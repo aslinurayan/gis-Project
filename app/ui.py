@@ -34,7 +34,7 @@ TONES = {
 CSS = f"""
 <style>
 /* page width and spacing */
-.block-container {{ padding-top: 1.6rem; padding-bottom: 2.5rem; max-width: 1380px; }}
+.block-container {{ padding-top: 3.8rem; padding-bottom: 2.5rem; max-width: 1380px; }}
 h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 
 /* header band */
