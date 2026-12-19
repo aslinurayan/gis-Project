@@ -46,6 +46,53 @@ PAGES = [
     "About & data sources",
 ]
 
+# Plain-language explanations of the terms used in the app. Shown as help
+# tooltips next to inputs and as a glossary on the About page.
+GLOSSARY = {
+    "TL/m²": "Price per square metre: the total price divided by the parcel area.",
+    "KAKS (emsal)": "Floor area ratio: how much floor area may be built, as a multiple of the parcel area. "
+                    "KAKS 0.30 on a 500 m² parcel allows 150 m² of floor area in total. More building rights "
+                    "usually make a parcel more valuable. Farmland often has no KAKS.",
+    "Gabari": "The maximum building height in metres allowed by the zoning plan.",
+    "Zoning (imar durumu)": "What the parcel may be used for under the zoning plan: housing, commerce, villas, "
+                            "farming and so on.",
+    "Title deed (tapu durumu)": "Separate parcel: the whole parcel has its own title. Shared title (hisseli): "
+                                "several owners share one title, which usually lowers the price per m².",
+    "Standard parcel": "A 500 m² residential parcel with KAKS 0.30 and a 6.5 m height limit, sold by its owner. "
+                       "The maps value this same parcel everywhere, so only the location changes the value.",
+    "Price index": "The value of a location compared with a typical location in Gölbaşı. 100 = the district "
+                   "median, 150 = 50 % above it, 70 = 30 % below it.",
+    "Underpriced / Fair / Overpriced": "The asking price compared with the model's estimate for the same parcel. "
+                                       "Within ±15 % = Fair; more than 15 % below = Underpriced (a possible "
+                                       "bargain); more than 15 % above = Overpriced.",
+    "Spatial cross-validation": "The model is tested on areas (2 km blocks) that it never saw during training, "
+                                "so the accuracy is not inflated by similar listings next door.",
+    "R²": "The share of the differences in price that the model explains: 1 = perfect, 0 = no better than "
+          "always guessing the average.",
+}
+
+
+def page_intro(title: str, what: str, steps: list[str] | None = None):
+    """Page title plus a short box that says what the page does and how to use it."""
+    st.subheader(title)
+    body = f"**What this page does:** {what}"
+    if steps:
+        body += "\n\n**How to use it:**\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(steps, 1))
+    st.info(body)
+
+
+def explain(text: str):
+    """A plain-language sentence that explains the result shown above it."""
+    st.markdown(f"<div style='background:#f3f6fa;border-left:4px solid #2f6f9f;padding:8px 12px;"
+                f"margin:8px 0;border-radius:4px'>{text}</div>", unsafe_allow_html=True)
+
+
+def class_legend() -> str:
+    """Inline legend of the listing dot colours."""
+    parts = [f"<span style='color:{S.CLASS_COLORS[k]};font-size:1.1rem'>●</span> {k}"
+             for k in ("Underpriced", "Fair", "Overpriced")]
+    return " &nbsp; ".join(parts)
+
 
 # ---------------------------------------------------------------------------
 # Header and footer (shown on every page)
@@ -95,29 +142,50 @@ def map_center():
     return [float(g[C.COL_LAT].median()), float(g[C.COL_LON].median())]
 
 
+# Readable names for table columns and map pop-ups.
+DISPLAY = {
+    "zoning": "Zoning", C.COL_AREA: "Area (m²)", C.COL_PRICE: "Asking price (TL)",
+    C.COL_TARGET: "Asking price (TL/m²)", "predicted_tl_m2": "Model estimate (TL/m²)",
+    "value_class": "Value class", "kaks": "KAKS (emsal)", "gabari": "Gabari (m)",
+    "title_deed": "Title deed", "from_whom": "Listed by", C.COL_DATE: "Date recorded",
+    "dist_m": "Distance (m)", "asking/predicted %": "Asking / estimate (%)",
+    C.COL_LAT: "Latitude", C.COL_LON: "Longitude",
+}
+
 PARCEL_POPUP = ["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class",
                 "kaks", "gabari", "title_deed", "from_whom", C.COL_DATE]
 
 
 def parcel_inputs(prefix: str, defaults: dict | None = None) -> dict:
     d = {**C.REFERENCE_PARCEL, **(defaults or {})}
+    st.caption("Parcel details. The starting values describe the standard example parcel (500 m², residential, "
+               "KAKS 0.30); replace them with the details of the parcel you want to value. Hover over the ⓘ "
+               "icons for explanations.")
     c1, c2, c3 = st.columns(3)
     zoning_opts = C.CATEGORICAL_FEATURES["zoning"]
     title_opts = C.CATEGORICAL_FEATURES["title_deed"]
     who_opts = C.CATEGORICAL_FEATURES["from_whom"]
     zoning = c1.selectbox("Zoning (imar durumu)", zoning_opts,
-                          index=zoning_opts.index(d["zoning"]) if d["zoning"] in zoning_opts else 0, key=f"{prefix}_z")
-    area = c1.number_input("Parcel area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a")
-    kaks_known = c2.checkbox("KAKS / emsal is specified", value=(d.get("kaks") or -1) >= 0, key=f"{prefix}_kk")
+                          index=zoning_opts.index(d["zoning"]) if d["zoning"] in zoning_opts else 0, key=f"{prefix}_z",
+                          help=GLOSSARY["Zoning (imar durumu)"])
+    area = c1.number_input("Parcel area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a",
+                           help="The size of the parcel (or of the share for sale) in square metres.")
+    kaks_known = c2.checkbox("The parcel has a KAKS (emsal) value", value=(d.get("kaks") or -1) >= 0,
+                             key=f"{prefix}_kk",
+                             help="Untick this when the listing gives no KAKS / emsal, which is common for "
+                                  "farmland. The model then treats KAKS as 'not stated'.")
     kaks = c2.number_input("KAKS (emsal)", 0.0, 5.0, max(float(d.get("kaks") or 0.3), 0.0), step=0.05,
-                           key=f"{prefix}_k", disabled=not kaks_known)
-    gabari = c2.number_input("Gabari (m), 0 = not specified", 0.0, 60.0,
-                             max(float(d.get("gabari") or 0.0), 0.0), step=0.5, key=f"{prefix}_g")
+                           key=f"{prefix}_k", disabled=not kaks_known, help=GLOSSARY["KAKS (emsal)"])
+    gabari = c2.number_input("Gabari, height limit (m); 0 = not stated", 0.0, 60.0,
+                             max(float(d.get("gabari") or 0.0), 0.0), step=0.5, key=f"{prefix}_g",
+                             help=GLOSSARY["Gabari"])
     title = c3.selectbox("Title deed (tapu durumu)", title_opts,
                          index=title_opts.index(d["title_deed"]) if d["title_deed"] in title_opts else 0,
-                         key=f"{prefix}_t")
+                         key=f"{prefix}_t", help=GLOSSARY["Title deed (tapu durumu)"])
     who = c3.selectbox("Listed by (kimden)", who_opts,
-                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w")
+                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w",
+                       help="Who published the listing: the owner, a real-estate office, a construction company "
+                            "or a bank.")
     return {"zoning": zoning, C.COL_AREA: area, "kaks": kaks if kaks_known else -1.0,
             "gabari": gabari if gabari > 0 else -1.0, "title_deed": title, "from_whom": who}
 
@@ -143,14 +211,18 @@ def nearest_listing(lp: pd.DataFrame, lon, lat):
 # Pages
 # ---------------------------------------------------------------------------
 def page_map(basemap):
-    st.subheader("Map & valuation")
-    st.write("Click anywhere in the study area to see the predicted value of a parcel at that location, "
-             "or click a listing point to see its details. The colour layer is the predicted value of a "
-             "standard parcel (" + ", ".join(f"{k}={v}" for k, v in C.REFERENCE_PARCEL.items()) + ").")
+    page_intro(
+        "Map & valuation",
+        "Shows the estimated land value across Gölbaşı and gives a value for any location you click.",
+        ["Choose a colour layer: the value in TL/m², or the price index (100 = a typical location).",
+         "Click anywhere on the map. The estimate appears on the right.",
+         "On the right, replace the example parcel details with your own parcel; the estimate updates.",
+         "To check whether a listing's asking price is fair, use the Fair-price check page."])
     g = S.grid(); pred, idx, med = S.grid_prediction(); lp = S.listing_predictions()
     left, right = st.columns([3, 2])
     with left:
-        layer = st.radio("Colour layer", ["Predicted TL/m²", "Price index", "None"], horizontal=True)
+        layer = st.radio("Colour layer", ["Predicted TL/m²", "Price index", "None"], horizontal=True,
+                         help="Both layers show the standard parcel: " + GLOSSARY["Standard parcel"])
         m = M.base_map(map_center(), 12, basemap, S.boundary())
         if layer == "Predicted TL/m²":
             vmin, vmax = np.percentile(pred, 2), np.percentile(pred, 98)
@@ -160,9 +232,11 @@ def page_map(basemap):
         elif layer == "Price index":
             M.index_overlay(m, g[C.COL_LON], g[C.COL_LAT], idx)
             M.add_legend(m, "Price index", M.INDEX_LEGEND)
-        M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP)
+        M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP, labels=DISPLAY)
         out = st_folium(m, height=560, use_container_width=True, key="map_main",
                         returned_objects=["last_clicked", "last_object_clicked"])
+        st.markdown("**Dots = listings**, coloured by their asking price compared with the model's estimate: "
+                    + class_legend() + " (±15 % = Fair). Click a dot to see its details.", unsafe_allow_html=True)
     with right:
         pt = clicked_point(out)
         if pt is None:
@@ -181,21 +255,42 @@ def page_map(basemap):
         c1.metric("Predicted unit value", f"{r['unit_tl_m2']:,.0f} TL/m²")
         c2.metric("Price index", f"{r['index']:.0f}", help="Study-area median = 100")
         st.metric("Predicted value of the whole parcel", S.fmt_tl(r["unit_tl_m2"] * parcel[C.COL_AREA]))
+        diff = r["index"] - 100
+        where = (f"{abs(diff):.0f} % more expensive than" if diff > 0.5 else
+                 f"{abs(diff):.0f} % cheaper than" if diff < -0.5 else "about the same as")
+        explain(f"A {parcel[C.COL_AREA]:,.0f} m² {parcel['zoning'].lower()} parcel at this point is estimated at "
+                f"<b>{r['unit_tl_m2']:,.0f} TL/m²</b>, about <b>{S.fmt_tl(r['unit_tl_m2'] * parcel[C.COL_AREA])}</b> "
+                f"in total. With a price index of {r['index']:.0f}, this location is {where} a typical location "
+                f"in Gölbaşı (index 100).")
         lst, dist = nearest_listing(lp, lon, lat)
         with st.expander(f"Nearest listing ({dist:,.0f} m away)", expanded=dist < 60):
-            st.dataframe(lst[[c for c in PARCEL_POPUP if c in lst.index]].to_frame("value"), width="stretch")
+            if pd.notna(lst.get("ratio_ask_to_pred")):
+                pct = (lst["ratio_ask_to_pred"] - 1) * 100
+                st.markdown(f"Its asking price is **{abs(pct):.0f} % {'above' if pct >= 0 else 'below'}** the "
+                            f"model's estimate, so it is classed as **{lst['value_class']}**.")
+            st.dataframe(lst[[c for c in PARCEL_POPUP if c in lst.index]].rename(DISPLAY).to_frame("value"),
+                         width="stretch")
         with st.expander("Location features used by the model (from the local feature store)"):
             feats = {k: v for k, v in r["features"].items() if k not in ("inside_grid",)}
             st.dataframe(pd.Series(feats, name="value").to_frame(), width="stretch")
 
 
 def page_fair_price(basemap):
-    st.subheader("Fair-price check for buyers")
-    tol = st.slider("Fair band (± % around the predicted value)", 5, 30, int(C.FAIR_PRICE_TOLERANCE * 100)) / 100
+    page_intro(
+        "Fair-price check for buyers",
+        "Tells you whether an asking price is reasonable by comparing it with the model's estimate for the "
+        "same parcel.",
+        ["Choose a listing from the dataset, or choose 'Enter a new parcel'.",
+         "For a new parcel: click its location on the map, then replace the example details and the example "
+         "asking price with the real ones.",
+         "Read the verdict under the numbers: Underpriced, Fair or Overpriced."])
+    tol = st.slider("Fair band (± % around the predicted value)", 5, 30, int(C.FAIR_PRICE_TOLERANCE * 100),
+                    help="How far the asking price may be from the model's estimate and still count as fair. "
+                         "15 % is the default of this project.") / 100
     lp = S.listing_predictions()
     mode = st.radio("Parcel", ["Select an existing listing", "Enter a new parcel"], horizontal=True)
     if mode == "Select an existing listing":
-        labels = [f"#{i} · {r.zoning} · {r[C.COL_AREA]:,.0f} m² · {r[C.COL_PRICE]:,.0f} TL"
+        labels = [f"Listing {i + 1} · {r.zoning} · {r[C.COL_AREA]:,.0f} m² · asking {r[C.COL_PRICE]:,.0f} TL"
                   for i, r in lp.iterrows()]
         i = st.selectbox("Listing", range(len(lp)), format_func=lambda k: labels[k])
         r = lp.iloc[i]
@@ -216,10 +311,14 @@ def page_fair_price(basemap):
         pt = clicked_point(out) or last or (map_center()[1], map_center()[0])
         st.session_state["last_point"] = pt
         c1, c2 = st.columns(2)
-        lat = c1.number_input("Latitude", value=float(pt[1]), format="%.6f")
-        lon = c2.number_input("Longitude", value=float(pt[0]), format="%.6f")
+        lat = c1.number_input("Latitude", value=float(pt[1]), format="%.6f",
+                              help="Filled in from your click on the map; you can also type it.")
+        lon = c2.number_input("Longitude", value=float(pt[0]), format="%.6f",
+                              help="Filled in from your click on the map; you can also type it.")
         parcel = parcel_inputs("fair")
-        asking = st.number_input("Asking price (TL)", 1_000.0, 1e11, 2_500_000.0, step=50_000.0)
+        asking = st.number_input("Asking price of the whole parcel (TL), example value: replace it", 1_000.0, 1e11,
+                                 2_500_000.0, step=50_000.0,
+                                 help="The total price the seller asks for the parcel, not the price per m².")
         res = S.predict_point(lon, lat, parcel)
         pred_unit = res["unit_tl_m2"]
         if not res["inside"]:
@@ -237,30 +336,49 @@ def page_fair_price(basemap):
     st.markdown(f"<div style='font-size:1.6rem;font-weight:700;color:{color}'>{label.upper()}</div>"
                 f"<div>Fair band: {pred_total * (1 - tol):,.0f} – {pred_total * (1 + tol):,.0f} TL "
                 f"(±{tol * 100:.0f} %)</div>", unsafe_allow_html=True)
+    pct = (ratio - 1) * 100
+    if label == "Fair":
+        verdict = (f"is within ±{tol * 100:.0f} % of the estimate, so it is <b>fair</b>")
+    elif label == "Overpriced":
+        verdict = (f"is more than {tol * 100:.0f} % above the estimate, so it is <b>overpriced</b>; "
+                   f"a fair price would be at most {S.fmt_tl(pred_total * (1 + tol))}")
+    else:
+        verdict = (f"is more than {tol * 100:.0f} % below the estimate, so it is <b>underpriced</b>, a possible "
+                   f"bargain (check the listing for a reason, such as a shared title)")
+    explain(f"The asking price ({S.fmt_tl(asking)}) is <b>{abs(pct):.0f} % {'above' if pct >= 0 else 'below'}</b> "
+            f"the model's estimate for this parcel ({S.fmt_tl(pred_total)}). It {verdict}.")
     near = lp.assign(dist_m=np.hypot((lp[C.COL_LON] - lon) * np.cos(np.radians(lat)), lp[C.COL_LAT] - lat) * 111_320)
     near = near[near["dist_m"] > 1].nsmallest(5, "dist_m")
-    st.markdown("**Comparable listings nearby**")
+    st.markdown("**Comparable listings nearby** (the five closest listings, to compare prices)")
     st.dataframe(near[["dist_m", "zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class"]]
-                 .round(0), width="stretch", hide_index=True)
+                 .round(0).rename(columns=DISPLAY), width="stretch", hide_index=True)
 
 
 def page_search(basemap):
-    st.subheader("Search listings by budget, area and zoning")
+    page_intro(
+        "Search listings by budget, area and zoning",
+        "Finds listings that match your budget and needs, best value first.",
+        ["Set your maximum budget, the parcel size and the zoning types you want.",
+         "Choose which value classes to show (Underpriced and Fair are selected by default).",
+         "The numbered points on the map match the rows of the table: 1 is the best value for money."])
     lp = S.listing_predictions()
     c1, c2, c3 = st.columns(3)
     budget = c1.number_input("Maximum budget (TL)", 0.0, 1e11, float(np.percentile(lp[C.COL_PRICE], 75)), step=100_000.0)
     amin, amax = c2.slider("Area (m²)", 0, int(lp[C.COL_AREA].quantile(0.99)) + 1,
                            (0, int(lp[C.COL_AREA].quantile(0.99)) + 1))
     zonings = c3.multiselect("Zoning", sorted(lp["zoning"].unique()), default=sorted(lp["zoning"].unique()))
-    classes = st.multiselect("Value class", ["Underpriced", "Fair", "Overpriced"], default=["Underpriced", "Fair"])
+    classes = st.multiselect("Value class", ["Underpriced", "Fair", "Overpriced"], default=["Underpriced", "Fair"],
+                             help=GLOSSARY["Underpriced / Fair / Overpriced"])
     top = st.slider("Show the best N options", 5, 100, 20)
     f = lp[(lp[C.COL_PRICE] <= budget) & lp[C.COL_AREA].between(amin, amax) & lp["zoning"].isin(zonings)
            & lp["value_class"].isin(classes)].sort_values("ratio_ask_to_pred")
-    st.write(f"**{len(f)}** listings match. Best value first (lowest asking price relative to the predicted value).")
+    st.write(f"**{len(f)}** listings match. Best value first: listings whose asking price is lowest compared "
+             f"with the model's estimate come first.")
     best = f.head(top).reset_index(drop=True)
     m = M.base_map(map_center(), 12, basemap, S.boundary())
     M.add_listings(m, lp, "value_class", {k: "#cccccc" for k in S.CLASS_COLORS}, name="All listings", radius=3)
-    M.add_listings(m, best, "value_class", S.CLASS_COLORS, name="Best options", radius=7, popup_cols=PARCEL_POPUP)
+    M.add_listings(m, best, "value_class", S.CLASS_COLORS, name="Best options", radius=7, popup_cols=PARCEL_POPUP,
+                   labels=DISPLAY)
     import folium
     for i, r in best.iterrows():
         folium.Marker([r[C.COL_LAT], r[C.COL_LON]], icon=folium.DivIcon(
@@ -271,11 +389,18 @@ def page_search(basemap):
     show.index = show.index + 1
     show["asking/predicted %"] = (show["ratio_ask_to_pred"] * 100).round(0)
     st.dataframe(show[["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "asking/predicted %",
-                       "value_class", "kaks", "title_deed", C.COL_LAT, C.COL_LON]].round(1), width="stretch")
+                       "value_class", "kaks", "title_deed", C.COL_LAT, C.COL_LON]].round(1).rename(columns=DISPLAY),
+                 width="stretch")
 
 
 def page_scenarios(basemap):
-    st.subheader("Scenarios")
+    page_intro(
+        "Scenarios: what if?",
+        "Shows how land values would change if something new were built nearby, or if the building rights "
+        "(KAKS / emsal) or the zoning of a parcel changed. The model re-calculates the value with the change.",
+        ["Pick one of the three tabs below.",
+         "Make the change (place a new facility, or set a new KAKS or zoning).",
+         "Compare 'Current' (today) with 'Scenario' (after the change)."])
     tab1, tab2, tab3 = st.tabs(["New facility (metro, park, ...)", "Change emsal / zoning of a parcel",
                                 "Change emsal for the whole area"])
     g = S.grid(); b = S.bundle(); pred, idx, med = S.grid_prediction()
@@ -285,8 +410,12 @@ def page_scenarios(basemap):
         if not cols:
             st.warning("The feature grid has no distance columns that the scenario tool can change.")
         else:
-            kind = st.selectbox("Facility type", list(cols), help=f"Changes the column: {cols}")
-            st.write("Click on the map where the new facility would be built.")
+            st.markdown("Imagine a new metro station, park, school, hospital or main road. Pick its type, **click "
+                        "on the map where it would be built**, then press **Run scenario**. The map then shows how "
+                        "the value of nearby land would change: green = value goes up, red = value goes down.")
+            kind = st.selectbox("Facility type", list(cols),
+                                help="The model recalculates the distance from every nearby cell to the nearest "
+                                     "facility of this type and predicts the value again.")
             m = M.base_map(map_center(), 12, basemap, S.boundary())
             pt = st.session_state.get("scenario_point")
             if pt:
@@ -327,23 +456,40 @@ def page_scenarios(basemap):
                 c3.metric("Mean change, 1-3 km", f"{ch['pct'][(dist > 1000) & (dist <= 3000)].mean():+.1f} %"
                           if ((dist > 1000) & (dist <= 3000)).any() else "-")
                 c4.metric("Largest change", f"{ch['pct'].max():+.1f} %")
+                near = ch['pct'][dist <= 1000]
+                if len(near):
+                    explain(f"Building a new <b>{kind.lower()}</b> here would change the value of land within 1 km "
+                            f"by <b>{near.mean():+.1f} %</b> on average, according to the model. Land farther "
+                            f"away is affected less, because other facilities of this type are already closer.")
                 st.caption("Distances of the affected cells were recomputed locally as min(old distance, "
                            "distance to the new facility); the model then re-predicted those cells.")
 
     with tab2:
+        st.markdown("Take one parcel and change its **building rights (KAKS / emsal)** or its **zoning**. "
+                    "KAKS is how much floor area may be built: KAKS 0.30 on a 500 m² parcel allows 150 m². "
+                    "**Current** is the value with the parcel details below; **Scenario** is the value with "
+                    "the new KAKS and zoning.")
         pt = st.session_state.get("last_point") or (map_center()[1], map_center()[0])
         st.write(f"Parcel location: {pt[1]:.5f} N, {pt[0]:.5f} E (click a location on the "
                  f"'Map & valuation' page to change it).")
         parcel = parcel_inputs("scen")
         base = S.predict_point(pt[0], pt[1], parcel)["unit_tl_m2"]
-        new_kaks = st.slider("New KAKS (emsal)", 0.05, 3.0, 0.6 if parcel["kaks"] < 0 else min(parcel["kaks"] + 0.3, 3.0), 0.05)
+        st.markdown("**The change to test**")
+        new_kaks = st.slider("New KAKS (emsal)", 0.05, 3.0, 0.6 if parcel["kaks"] < 0 else min(parcel["kaks"] + 0.3, 3.0), 0.05,
+                             help=GLOSSARY["KAKS (emsal)"])
         new_zoning = st.selectbox("New zoning", C.CATEGORICAL_FEATURES["zoning"],
-                                  index=C.CATEGORICAL_FEATURES["zoning"].index(parcel["zoning"]))
+                                  index=C.CATEGORICAL_FEATURES["zoning"].index(parcel["zoning"]),
+                                  help=GLOSSARY["Zoning (imar durumu)"])
         after = S.predict_point(pt[0], pt[1], {**parcel, "kaks": new_kaks, "zoning": new_zoning})["unit_tl_m2"]
         c1, c2, c3 = st.columns(3)
         c1.metric("Current", f"{base:,.0f} TL/m²")
         c2.metric("Scenario", f"{after:,.0f} TL/m²", f"{(after / base - 1) * 100:+.1f} %")
         c3.metric("Parcel value change", S.fmt_tl((after - base) * parcel[C.COL_AREA]))
+        chg = (after / base - 1) * 100
+        explain(f"With KAKS <b>{new_kaks:.2f}</b> and <b>{new_zoning.lower()}</b> zoning, this parcel would be worth "
+                f"<b>{after:,.0f} TL/m²</b> instead of {base:,.0f} TL/m² ({chg:+.1f} %), a change of "
+                f"<b>{S.fmt_tl((after - base) * parcel[C.COL_AREA])}</b> for the whole parcel.")
+        st.markdown("**Value at every KAKS level** (same location and zoning)")
         ks = np.round(np.arange(0.05, 2.05, 0.05), 2)
         rows = [{"KAKS": k, "TL/m²": S.predict_point(pt[0], pt[1], {**parcel, "kaks": float(k), "zoning": new_zoning})["unit_tl_m2"]}
                 for k in ks]
@@ -352,7 +498,10 @@ def page_scenarios(basemap):
                    "that do not occur in the listings are not reliable.")
 
     with tab3:
-        k = st.slider("KAKS of the standard parcel everywhere", 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05)
+        st.markdown("Give the standard parcel the same KAKS everywhere in the district and see how the whole "
+                    "value map would change, for example if the plan allowed more building everywhere.")
+        k = st.slider("KAKS of the standard parcel everywhere", 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05,
+                      help=GLOSSARY["KAKS (emsal)"])
         if st.button("Predict the whole area with this KAKS"):
             new = predict_grid(b, g, {"kaks": k})
             st.session_state["area_kaks"] = (k, new)
@@ -370,10 +519,13 @@ def page_scenarios(basemap):
 
 
 def page_index(basemap):
-    st.subheader("Land price index map (study-area median = 100)")
     g = S.grid(); pred, idx, med = S.grid_prediction()
-    st.write(f"Each grid cell shows the predicted TL/m² of the standard parcel divided by the study-area "
-             f"median ({med:,.0f} TL/m²) × 100. An index of 150 means 50 % above a typical location.")
+    page_intro(
+        "Land price index map (study-area median = 100)",
+        f"Compares every 30 m cell with a typical location in Gölbaşı. 100 = the district median "
+        f"({med:,.0f} TL/m² for the standard parcel), 150 = 50 % more expensive, 70 = 30 % cheaper.",
+        ["Read the colours with the legend: blue = cheaper than typical, red = more expensive.",
+         "The bar chart under the map shows how much of the district falls in each class."])
     nb = S.neighbourhoods()
     unit = st.radio("Show by", ["Grid cell (30 m)"] + (["Neighbourhood (mahalle)"] if nb is not None else []),
                     horizontal=True)
@@ -401,11 +553,21 @@ def page_index(basemap):
     M.add_legend(m, "Price index", M.INDEX_LEGEND)
     st_folium(m, height=560, use_container_width=True, key="map_index", returned_objects=[])
     share = index_class(idx).value_counts(normalize=True).reindex(INDEX_LABELS) * 100
+    st.markdown("**How much of Gölbaşı falls in each price class** (share of the 30 m cells, %)")
     st.bar_chart(share.rename("Share of the study area (%)"))
+    explain(f"{share.iloc[-1]:.0f} % of the district is more than 60 % above the typical location (index over "
+            f"160) and {share.iloc[0]:.0f} % is more than 30 % below it (index under 70).")
 
 
 def page_upload(basemap):
-    st.subheader("Upload data & update the model")
+    page_intro(
+        "Upload data & update the model",
+        "Lets you add new listings or new facilities and retrain the model with them, then compare the old "
+        "and the new model.",
+        ["Tab 1: download the template, fill in new listings and upload the file. Errors are listed by row.",
+         "Tab 2 (optional): upload new facilities such as a planned metro station or park.",
+         "Tab 3: retrain the model and compare its accuracy and maps before and after. You can switch back "
+         "to an earlier model version at the bottom."])
     tab1, tab2, tab3 = st.tabs(["1 · New listings", "2 · New feature data", "3 · Update the model"])
     tmpl = pd.DataFrame([{C.COL_PRICE: 2_750_000, C.COL_AREA: 500, "zoning": "Residential", "kaks": 0.3,
                           "gabari": 6.5, "title_deed": "Separate Parcel", "from_whom": "Owner",
@@ -553,7 +715,11 @@ def page_upload(basemap):
 
 
 def page_performance(_basemap):
-    st.subheader("Model development and evaluation")
+    page_intro(
+        "Model development and evaluation",
+        "Shows how the model was chosen and how accurate it is, for readers who want the technical details.",
+        ["The table compares four machine learning models; the one with the lowest error was selected.",
+         "The figures show the errors on a map and which features matter most (SHAP)."])
     out = C.OUTPUTS_DIR
     b = S.bundle()
     st.markdown(f"**Active model:** {b.label} {b.version} · parameters: `{b.params or 'defaults'}`")
@@ -561,10 +727,18 @@ def page_performance(_basemap):
         st.markdown("**Comparison of the models** (spatial block cross-validation, TL/m²; test = held-out spatial blocks)")
         st.dataframe(pd.read_csv(out / "model_comparison.csv").drop(columns="key").round(3),
                      width="stretch", hide_index=True)
+        st.caption("CV = spatial cross-validation (tested on unseen 2 km blocks); Test = a separate set of "
+                   "held-out blocks. R² closer to 1 is better; RMSE, MAE (TL/m²) and MAPE (%) are errors, so lower "
+                   "is better. '_log' columns measure the error in relative (percentage) terms.")
     if (out / "training_summary.json").exists():
         s = json.loads((out / "training_summary.json").read_text())
+        explain(f"The selected model explains about <b>{s['spatial_cv']['R2_log'] * 100:.0f} %</b> of the "
+                f"differences in log price (R² {s['spatial_cv']['R2_log']:.2f}) and {s['spatial_cv']['R2'] * 100:.0f} % "
+                f"in TL/m² when it is tested on areas it has never seen. Its typical error is large for single "
+                f"parcels (mean absolute error {s['spatial_cv']['MAE_TL_m2']:,.0f} TL/m²), so the app is best "
+                f"used to compare locations and prices, not as an exact appraisal.")
         c1, c2, c3 = st.columns(3)
-        c1.metric("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}")
+        c1.metric("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}", help=GLOSSARY["R²"])
         c2.metric("Random K-fold R² (same model)", f"{s['random_cv_same_model']['R2']:.3f}",
                   help="Random CV ignores spatial autocorrelation and is usually optimistic.")
         if s.get("residual_morans_i"):
@@ -591,7 +765,11 @@ def page_performance(_basemap):
 
 
 def page_downloads(_basemap):
-    st.subheader("Download the valuation results")
+    page_intro(
+        "Download the valuation results",
+        "Lets you download the results for use in Excel, QGIS or ArcGIS.",
+        ["CSV files open in Excel; GeoJSON and GeoTIFF files open in GIS software.",
+         "Press 'Prepare GeoTIFF files' first to create the raster maps."])
     lp = S.listing_predictions()
     g = S.grid(); pred, idx, med = S.grid_prediction(); b = S.bundle()
     stamp = f"{b.version}_{datetime.now():%Y%m%d}"
@@ -626,7 +804,9 @@ def page_downloads(_basemap):
 
 
 def page_about(_basemap):
-    st.subheader("About this system")
+    page_intro(
+        "About this system",
+        "Explains the data, the method and the terms used in this application.")
     st.markdown(f"""
 **{C.PROJECT_TITLE}** estimates the unit value of land (TL/m²) in **{C.STUDY_AREA_NAME}** and turns it into
 maps and decision-support tools for land buyers, appraisers, municipalities and planners.
@@ -654,6 +834,8 @@ sidebar and the system still works.
 
 **Disclaimer**: {C.DISCLAIMER}
 """)
+    st.markdown("**Glossary**")
+    st.markdown("\n".join(f"- **{term}:** {text}" for term, text in GLOSSARY.items()))
 
 
 ROUTES = {
