@@ -108,6 +108,10 @@ their student numbers, the supervisor, the disclaimer and the model version.
 ## Repository structure
 
 ```
+notebooks/             Jupyter notebooks that walk through the project with the real data (saved with outputs)
+  01_data_features_and_spatial_analysis.ipynb          listings, study area, features, Moran's I, LISA
+  02_models_spatial_cv_and_shap.ipynb                  spatial CV, model comparison, accuracy, SHAP
+  03_value_map_price_index_and_decision_support.ipynb  30 m value map, price index, fair-price check, scenario
 app/
   streamlit_app.py     web GIS application (entry point)
   common.py            cached data/model loading shared by the pages
@@ -180,7 +184,17 @@ streamlit run app/streamlit_app.py
 # Tests and the publishing guard
 pytest
 python -m src.check_public_data
+
+# 5. Open the walkthrough notebooks (results are already saved in them)
+jupyter notebook notebooks/
+# or run them again from the command line:
+jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
+
+The notebooks use the project's own functions in `src/` and the files in the
+repository, so their numbers match the report and the web application. They
+load the trained model instead of training again; training is done by
+`python -m src.train_models`.
 
 ### Real data and demo mode
 
