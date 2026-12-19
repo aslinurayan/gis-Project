@@ -51,9 +51,25 @@ VALUE_POINTS_GPKG = PROCESSED_DIR / "value_points.gpkg"
 # Feature grid: one row per ~30 m cell with grid_id, lon, lat and the same
 # spatial feature columns as the regression dataset. Parquet is preferred.
 FEATURES_GRID_CANDIDATES = [
+    PROCESSED_DIR / "features_grid.tif",   # multi-band GeoTIFF (one band per feature)
     PROCESSED_DIR / "features_grid.parquet",
     PROCESSED_DIR / "features_grid.csv",
 ]
+VALUE_POINTS_GEOJSON = PROCESSED_DIR / "value_points.geojson"
+VALUE_POINTS_SHP_DIR = PROCESSED_DIR / "value_points_shp"
+DATA_DICTIONARY = PROCESSED_DIR / "data_dictionary.md"
+FEATURE_SOURCES = PROCESSED_DIR / "feature_sources.json"
+
+# Inputs of the feature pipeline (src.build_features).
+# Merged, cleaned listings (private: still contains the collection metadata
+# used for the report appendix; never committed, see .gitignore).
+RAW_LISTINGS = RAW_DIR / "listings_merged.csv"
+# Files downloaded from Google Earth Engine / OpenStreetMap. They are inputs,
+# not results, so they stay out of git (they can always be re-exported).
+EXTERNAL_DIR = DATA_DIR / "external"
+GEE_FEATURE_RASTER = EXTERNAL_DIR / "golbasi_gee_features_30m.tif"
+GEE_STUDY_AREA = EXTERNAL_DIR / "golbasi_study_area.geojson"
+OSM_DIR = EXTERNAL_DIR / "osm"
 STUDY_AREA_BOUNDARY = PROCESSED_DIR / "study_area.geojson"   # optional
 NEIGHBOURHOODS = PROCESSED_DIR / "mahalleler.geojson"        # optional (column: name)
 
@@ -68,6 +84,17 @@ DATA_MODE = "auto"
 CRS_GEOGRAPHIC = "EPSG:4326"
 CRS_PROJECTED = "EPSG:32636"   # WGS 84 / UTM zone 36N (covers Ankara)
 GRID_RESOLUTION_M = 30
+
+# Fixed reference locations (WGS 84 lon, lat) used for distance features.
+# Coordinates from the English Wikipedia articles (accessed 2026-12-19).
+# When the OpenStreetMap lake polygons are available (src.fetch_osm), the
+# distances to Mogan and Eymir are measured to the shoreline instead.
+REFERENCE_POINTS = {
+    "dist_kizilay_m": ("Kızılay Square, Ankara city centre", 32.8544, 39.9208),
+    "dist_golbasi_center_m": ("Gölbaşı town centre", 32.80278, 39.79528),
+    "dist_mogan_m": ("Lake Mogan", 32.8000, 39.7667),
+    "dist_eymir_m": ("Lake Eymir", 32.82886, 39.82423),
+}
 
 # Rough bounding box of the study area (lon_min, lat_min, lon_max, lat_max).
 # Used for coordinate validation of uploads when no boundary file exists.
@@ -96,6 +123,7 @@ NON_FEATURE_COLUMNS = [
     COL_ID, COL_URL, COL_LAT, COL_LON, COL_X, COL_Y, COL_PRICE, COL_TARGET,
     COL_DATE, COL_GRID_ID, "geometry", "ilan_no", "listing_url", "date",
     "ilan_tarihi", "synthetic", "source", "collector", "fold", "block_id",
+    "point_id", "listing_date", "neighbourhood", "inside_grid",
 ]
 
 # Alternative column names (Turkish or brief wording) mapped to the names above.
