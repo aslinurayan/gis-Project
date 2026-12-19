@@ -1,0 +1,26 @@
+{
+  "model": "LightGBM",
+  "version": "v1",
+  "data_mode": "real",
+  "reference_parcel": {
+    "area_m2": 500.0,
+    "kaks": 0.3,
+    "gabari": 6.5,
+    "zoning": "Residential",
+    "title_deed": "Separate Parcel",
+    "from_whom": "Owner"
+  },
+  "n_cells": 1906191,
+  "resolution_m": 30,
+  "median_tl_m2": 5300.61181640625,
+  "p05_tl_m2": 3502.78857421875,
+  "p95_tl_m2": 40718.2890625,
+  "index_class_share_pct": {
+    "< 70 (much lower)": 28.24,
+    "70-90 (lower)": 13.73,
+    "90-110 (typical)": 19.52,
+    "110-130 (higher)": 6.9,
+    "130-160 (much higher)": 3.94,
+    "> 160 (premium)": 27.68
+  }
+}
