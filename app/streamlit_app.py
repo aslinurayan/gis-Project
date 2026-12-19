@@ -239,7 +239,7 @@ def page_map(basemap):
             vmin, vmax = np.percentile(pred, 2), np.percentile(pred, 98)
             rgba, b = M.grid_image(g[C.COL_LON], g[C.COL_LAT], pred, vmin=vmin, vmax=vmax)
             M.add_overlay(m, rgba, b, "Predicted TL/m²")
-            M.add_legend(m, "Predicted TL/m²", M.continuous_legend_items(vmin, vmax))
+            M.add_colorbar(m, "Predicted value, standard parcel", vmin, vmax)
         elif layer == "Price index":
             M.index_overlay(m, g[C.COL_LON], g[C.COL_LAT], idx)
             M.add_legend(m, "Price index", M.INDEX_LEGEND)
@@ -439,7 +439,7 @@ def page_scenarios(basemap):
             if ch is not None and ch["kind"] == kind and ch["point"] == pt:
                 rgba, bnd = M.grid_image(ch["lon"], ch["lat"], ch["pct"], cmap="RdYlGn", vmin=-ch["vmax"], vmax=ch["vmax"])
                 M.add_overlay(m, rgba, bnd, "Change (%)")
-                M.add_legend(m, "Change in value (%)", M.continuous_legend_items(-ch["vmax"], ch["vmax"], "RdYlGn", unit="%"))
+                M.add_colorbar(m, "Change in value", -ch["vmax"], ch["vmax"], "RdYlGn", unit="%")
             out = st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_scen", returned_objects=["last_clicked"])
             new_pt = clicked_point(out)
             if new_pt and new_pt != pt:
@@ -529,7 +529,7 @@ def page_scenarios(basemap):
             v = float(max(np.percentile(np.abs(pct), 98), 1))
             rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], pct, cmap="RdYlGn", vmin=-v, vmax=v)
             M.add_overlay(m, rgba, bnd, "Change (%)")
-            M.add_legend(m, "Change in value (%)", M.continuous_legend_items(-v, v, "RdYlGn", unit="%"))
+            M.add_colorbar(m, "Change in value", -v, v, "RdYlGn", unit="%")
             st_folium(m, height=U.MAP_HEIGHT, use_container_width=True, key="map_kaks", returned_objects=[])
 
 
