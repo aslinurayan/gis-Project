@@ -154,33 +154,35 @@ PARCEL_POPUP = ["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m
 def parcel_inputs(prefix: str, defaults: dict | None = None) -> dict:
     d = {**C.REFERENCE_PARCEL, **(defaults or {})}
     st.caption("Parcel details. The starting values describe the standard example parcel (500 m², residential, "
-               "KAKS 0.30); replace them with the details of the parcel you want to value. Hover over the ⓘ "
+               "KAKS 0.30); replace them with the details of the parcel you want to value. Hover over the ? "
                "icons for explanations.")
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
     zoning_opts = C.CATEGORICAL_FEATURES["zoning"]
     title_opts = C.CATEGORICAL_FEATURES["title_deed"]
     who_opts = C.CATEGORICAL_FEATURES["from_whom"]
-    zoning = c1.selectbox("Zoning (imar durumu)", zoning_opts,
+    zoning = c1.selectbox("Zoning", zoning_opts,
                           index=zoning_opts.index(d["zoning"]) if d["zoning"] in zoning_opts else 0, key=f"{prefix}_z",
-                          help=GLOSSARY["Zoning (imar durumu)"])
-    area = c1.number_input("Parcel area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a",
+                          help="İmar durumu. " + GLOSSARY["Zoning (imar durumu)"])
+    area = c2.number_input("Area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a",
+                           format="%.0f",
                            help="The size of the parcel (or of the share for sale) in square metres.")
-    kaks_known = c2.checkbox("The parcel has a KAKS (emsal) value", value=(d.get("kaks") or -1) >= 0,
+    title = c1.selectbox("Title deed", title_opts,
+                         index=title_opts.index(d["title_deed"]) if d["title_deed"] in title_opts else 0,
+                         key=f"{prefix}_t", help="Tapu durumu. " + GLOSSARY["Title deed (tapu durumu)"])
+    who = c2.selectbox("Listed by", who_opts,
+                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w",
+                       help="Kimden. Who published the listing: the owner, a real-estate office, a construction "
+                            "company or a bank.")
+    kaks_known = st.checkbox("The listing gives a KAKS (emsal)", value=(d.get("kaks") or -1) >= 0,
                              key=f"{prefix}_kk",
                              help="Untick this when the listing gives no KAKS / emsal, which is common for "
                                   "farmland. The model then treats KAKS as 'not stated'.")
-    kaks = c2.number_input("KAKS (emsal)", 0.0, 5.0, max(float(d.get("kaks") or 0.3), 0.0), step=0.05,
+    c3, c4 = st.columns(2)
+    kaks = c3.number_input("KAKS (emsal)", 0.0, 5.0, max(float(d.get("kaks") or 0.3), 0.0), step=0.05,
                            key=f"{prefix}_k", disabled=not kaks_known, help=GLOSSARY["KAKS (emsal)"])
-    gabari = c2.number_input("Gabari, height limit (m); 0 = not stated", 0.0, 60.0,
+    gabari = c4.number_input("Gabari (m)", 0.0, 60.0,
                              max(float(d.get("gabari") or 0.0), 0.0), step=0.5, key=f"{prefix}_g",
-                             help=GLOSSARY["Gabari"])
-    title = c3.selectbox("Title deed (tapu durumu)", title_opts,
-                         index=title_opts.index(d["title_deed"]) if d["title_deed"] in title_opts else 0,
-                         key=f"{prefix}_t", help=GLOSSARY["Title deed (tapu durumu)"])
-    who = c3.selectbox("Listed by (kimden)", who_opts,
-                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w",
-                       help="Who published the listing: the owner, a real-estate office, a construction company "
-                            "or a bank.")
+                             help=GLOSSARY["Gabari"] + " Enter 0 when the listing does not state it.")
     return {"zoning": zoning, C.COL_AREA: area, "kaks": kaks if kaks_known else -1.0,
             "gabari": gabari if gabari > 0 else -1.0, "title_deed": title, "from_whom": who}
 
