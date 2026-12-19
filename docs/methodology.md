@@ -25,6 +25,37 @@ errors (RMSE, MAE, MAPE) are in TL/m².
   value map is predicted on, so training and mapping use identical
   definitions.
 
+### 2.1 Feature pipeline (`src/build_features.py`)
+
+* **Reference distances** are straight-line distances in UTM 36N to Kızılay
+  (Ankara centre), Gölbaşı town centre, Lake Mogan and Lake Eymir. With the
+  OpenStreetMap lake polygons the lake distances are measured to the
+  shoreline.
+* **OpenStreetMap distances** (main roads, secondary roads, schools, health
+  facilities, parks, public-transport stops, shops, residential and
+  industrial/commercial land use) are computed offline from the layers saved
+  by `src/fetch_osm.py`: lines and polygon outlines are densified every 10 m
+  and the nearest vertex is found with a k-d tree; points inside a polygon
+  get 0.
+* **Remote-sensing features** come from one 30 m GeoTIFF exported by the
+  Earth Engine script (`scripts/gee/golbasi_features.js`). Each listing and
+  each grid cell takes the mean of the surrounding 3 × 3 cells (a 90 m
+  window), which smooths the location error of listing pins (usually tens of
+  metres) and pixel noise.
+* The grid is built from the cells of that GeoTIFF inside the Gölbaşı
+  boundary (FAO GAUL level 2), so the value map, the app and the training
+  data share the same 30 m cells.
+
+### 2.2 Spatial autocorrelation (`src/spatial_autocorrelation.py`)
+
+Global Moran's I is computed on log unit price with row-standardised
+k-nearest-neighbour weights (k = 8; k = 5 and 12 as a sensitivity check) and
+999 permutations. Local Moran's I (LISA; Anselin, 1995) with the same weights
+classifies each listing as High-High, Low-Low, High-Low, Low-High or not
+significant (pseudo p < 0.05). A strong positive Moran's I is the reason the
+models are validated with spatial blocks (section 4) and the reason the
+residual Moran's I of the final model is checked (step 7).
+
 ## 3. Models
 
 Four tree-based ensemble regressors are compared:
@@ -133,3 +164,4 @@ grid table and neighbourhood tables.
 * Ploton, P., et al. (2020). Spatial validation reveals poor predictive performance of large-scale ecological mapping models. *Nature Communications*, 11, 4540.
 * Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*, 40(8), 913–929.
 * Valavi, R., Elith, J., Lahoz-Monfort, J. J., & Guillera-Arroita, G. (2019). blockCV: An R package for generating spatially or environmentally separated folds. *Methods in Ecology and Evolution*, 10(2), 225–232.
+* Anselin, L. (1995). Local indicators of spatial association — LISA. *Geographical Analysis*, 27(2), 93–115.

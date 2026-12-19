@@ -1,8 +1,9 @@
 # Data contract between the data pipeline and the modelling / web app
 
 This file describes exactly what the modelling code and the web application
-read, so that Ahmet's data and feature pipeline and Aslı's modelling and app
-code fit together without manual fixes. All files go in `data/processed/`.
+read, so that the data and feature pipeline (`src/build_features.py`) and the
+modelling and app code fit together without manual fixes. All files go in
+`data/processed/`.
 Column names are case-insensitive; common Turkish names (for example
 `Fiyat (TL)`, `m²`, `İmar Durumu`, `Enlem`, `Boylam`) are mapped automatically
 (see `COLUMN_ALIASES` in `src/config.py`).
@@ -39,9 +40,13 @@ Rules for spatial feature columns:
 * To pin the exact list, set `SPATIAL_FEATURES` in `src/config.py`;
   otherwise every shared numeric column is used.
 
-## 2. `features_grid.parquet` (or `.csv`) (required for the map and the app)
+## 2. `features_grid.tif` (or `.parquet` / `.csv`) (required for the map and the app)
 
-One row per ~30 m cell covering Gölbaşı.
+One ~30 m cell covering Gölbaşı per pixel. `src/build_features.py` writes a
+multi-band GeoTIFF (EPSG:32636, 30 m, float32, deflate-compressed, band
+description = feature name); `src/data_io.read_grid_geotiff` turns it into a
+table with the columns below. A table (`.parquet` or `.csv`) with the same
+columns is still accepted.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -51,9 +56,8 @@ One row per ~30 m cell covering Gölbaşı.
 
 Tips:
 
-* Use Parquet with `float32` columns: Gölbaşı at 30 m is roughly 0.8 million
-  cells, which fits well under GitHub's 100 MB file limit as Parquet but not
-  as CSV.
+* Gölbaşı at 30 m is about 1.5 to 1.9 million cells. As a GeoTIFF the grid
+  stays well under GitHub's 100 MB file limit; as CSV it would not.
 * Cells outside the district boundary or inside Mogan / Eymir lakes can be
   dropped.
 
