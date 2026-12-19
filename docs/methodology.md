@@ -1,7 +1,7 @@
 # Methodology (modelling, value map and web application)
 
-This section can be adapted for the report. Numbers in brackets must be
-filled in from `outputs/` after training on the real listings.
+This section can be adapted for the report. The results of the real-data
+run are in `outputs/` and summarised in the README.
 
 ## 1. Target variable
 
