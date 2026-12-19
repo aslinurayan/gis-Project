@@ -138,10 +138,18 @@ CATEGORY_ALIASES = {
         "villa": "Villa", "sanayi": "Industrial", "tarla": "Field",
         "bağ & bahçe": "Vineyard / Garden", "bağ-bahçe": "Vineyard / Garden",
         "bag bahce": "Vineyard / Garden", "turizm": "Tourism",
+        # Values seen in the Gölbaşı listings (sahibinden.com / hepsiemlak.com)
+        "imarlı - konut": "Residential", "imarlı villa": "Villa",
+        "imarlı - ticari": "Commercial", "konut+ticaret": "Residential + Commercial",
+        "imarlı - sanayi": "Industrial", "depo, antrepo izinli": "Industrial",
+        "bahçe": "Vineyard / Garden", "bağ": "Vineyard / Garden",
+        "tarla + bağ": "Vineyard / Garden", "zeytinlik": "Vineyard / Garden",
+        "arazi": "Field", "çiftlik": "Field",
     },
     "title_deed": {
         "müstakil parsel": "Separate Parcel", "müstakil tapulu": "Separate Parcel",
         "hisseli tapu": "Shared Title", "hisseli": "Shared Title",
+        "kooperatiften hisseli tapu": "Shared Title", "kooperatif hisseli tapu": "Shared Title",
         "tahsis": "Allocation", "zilliyet": "Possession",
     },
     "from_whom": {
