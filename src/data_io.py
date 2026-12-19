@@ -6,7 +6,7 @@ of the listings) produces two tables:
 
 * ``regression_dataset.csv`` – one row per listing with lon, lat, the label
   ``unit_tl_m2`` and all feature columns;
-* ``features_grid.parquet`` (or ``.csv``) – one row per ~30 m grid cell with
+* ``features_grid.tif`` (or ``.parquet`` / ``.csv``) – one ~30 m grid cell per pixel/row with
   ``grid_id``, lon, lat and the same spatial feature columns.
 
 This module reads both, harmonises the column names (see
@@ -185,9 +185,33 @@ def load_regression_dataset(path: Path | None = None) -> pd.DataFrame:
     return df
 
 
+def read_grid_geotiff(path: Path) -> pd.DataFrame:
+    """Feature grid stored as a multi-band GeoTIFF (band description = feature
+    name, EPSG:32636, 30 m). Returns one row per cell with at least one value."""
+    import rasterio
+    from pyproj import Transformer
+    with rasterio.open(path) as src:
+        data = src.read(masked=True)
+        names = list(src.descriptions)
+        t = src.transform
+    valid = ~np.all(np.ma.getmaskarray(data), axis=0)
+    rows, cols = np.nonzero(valid)
+    x = t.c + (cols + 0.5) * t.a
+    y = t.f + (rows + 0.5) * t.e
+    lon, lat = Transformer.from_crs(C.CRS_PROJECTED, C.CRS_GEOGRAPHIC, always_xy=True).transform(x, y)
+    grid = pd.DataFrame({C.COL_GRID_ID: (rows * data.shape[2] + cols).astype(np.int64),
+                         C.COL_LON: lon, C.COL_LAT: lat, C.COL_X: x, C.COL_Y: y})
+    for name, band in zip(names, data):
+        grid[name] = band.filled(np.nan)[rows, cols].astype(np.float32)
+    return grid
+
+
 def load_features_grid(path: Path | None = None) -> pd.DataFrame:
     path = Path(path or dataset_paths()["grid"])
-    grid = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
+    if path.suffix.lower() in (".tif", ".tiff"):
+        grid = read_grid_geotiff(path)
+    else:
+        grid = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
     grid = harmonise_columns(grid)
     if C.COL_GRID_ID not in grid.columns:
         grid[C.COL_GRID_ID] = np.arange(len(grid))
@@ -394,7 +418,7 @@ def _inside_study_area(df: pd.DataFrame, boundary) -> pd.Series:
 
 
 def load_boundary(path) :
-    if path is None or not Path(path).exists():
+    if not path or not Path(path).is_file():
         return None
     import geopandas as gpd
     return gpd.read_file(path)
