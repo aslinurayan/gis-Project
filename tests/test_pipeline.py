@@ -112,3 +112,11 @@ def test_scenario_new_station_raises_nearby_values(sample, trained):
     before = predict_grid(bundle, grid.iloc[changed])
     after = predict_grid(bundle, g2.iloc[changed])
     assert np.all(np.isfinite(after - before))
+
+
+def test_turkish_listing_categories_are_mapped():
+    from src.data_io import normalise_category
+    assert normalise_category("zoning", "İmarlı - Konut") == "Residential"
+    assert normalise_category("zoning", "Bahçe") == "Vineyard / Garden"
+    assert normalise_category("title_deed", "Kooperatiften Hisseli Tapu") == "Shared Title"
+    assert normalise_category("from_whom", "Emlak Ofisinden") == "Real Estate Office"
