@@ -148,23 +148,34 @@ PARCEL_POPUP = ["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m
 
 def parcel_inputs(prefix: str, defaults: dict | None = None) -> dict:
     d = {**C.REFERENCE_PARCEL, **(defaults or {})}
+    st.caption("Parcel details. The starting values describe the standard example parcel (500 m², residential, "
+               "KAKS 0.30); replace them with the details of the parcel you want to value. Hover over the ⓘ "
+               "icons for explanations.")
     c1, c2, c3 = st.columns(3)
     zoning_opts = C.CATEGORICAL_FEATURES["zoning"]
     title_opts = C.CATEGORICAL_FEATURES["title_deed"]
     who_opts = C.CATEGORICAL_FEATURES["from_whom"]
     zoning = c1.selectbox("Zoning (imar durumu)", zoning_opts,
-                          index=zoning_opts.index(d["zoning"]) if d["zoning"] in zoning_opts else 0, key=f"{prefix}_z")
-    area = c1.number_input("Parcel area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a")
-    kaks_known = c2.checkbox("KAKS / emsal is specified", value=(d.get("kaks") or -1) >= 0, key=f"{prefix}_kk")
+                          index=zoning_opts.index(d["zoning"]) if d["zoning"] in zoning_opts else 0, key=f"{prefix}_z",
+                          help=GLOSSARY["Zoning (imar durumu)"])
+    area = c1.number_input("Parcel area (m²)", 20.0, 2_000_000.0, float(d[C.COL_AREA]), step=50.0, key=f"{prefix}_a",
+                           help="The size of the parcel (or of the share for sale) in square metres.")
+    kaks_known = c2.checkbox("The parcel has a KAKS (emsal) value", value=(d.get("kaks") or -1) >= 0,
+                             key=f"{prefix}_kk",
+                             help="Untick this when the listing gives no KAKS / emsal, which is common for "
+                                  "farmland. The model then treats KAKS as 'not stated'.")
     kaks = c2.number_input("KAKS (emsal)", 0.0, 5.0, max(float(d.get("kaks") or 0.3), 0.0), step=0.05,
-                           key=f"{prefix}_k", disabled=not kaks_known)
-    gabari = c2.number_input("Gabari (m), 0 = not specified", 0.0, 60.0,
-                             max(float(d.get("gabari") or 0.0), 0.0), step=0.5, key=f"{prefix}_g")
+                           key=f"{prefix}_k", disabled=not kaks_known, help=GLOSSARY["KAKS (emsal)"])
+    gabari = c2.number_input("Gabari, height limit (m); 0 = not stated", 0.0, 60.0,
+                             max(float(d.get("gabari") or 0.0), 0.0), step=0.5, key=f"{prefix}_g",
+                             help=GLOSSARY["Gabari"])
     title = c3.selectbox("Title deed (tapu durumu)", title_opts,
                          index=title_opts.index(d["title_deed"]) if d["title_deed"] in title_opts else 0,
-                         key=f"{prefix}_t")
+                         key=f"{prefix}_t", help=GLOSSARY["Title deed (tapu durumu)"])
     who = c3.selectbox("Listed by (kimden)", who_opts,
-                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w")
+                       index=who_opts.index(d["from_whom"]) if d["from_whom"] in who_opts else 0, key=f"{prefix}_w",
+                       help="Who published the listing: the owner, a real-estate office, a construction company "
+                            "or a bank.")
     return {"zoning": zoning, C.COL_AREA: area, "kaks": kaks if kaks_known else -1.0,
             "gabari": gabari if gabari > 0 else -1.0, "title_deed": title, "from_whom": who}
 
@@ -200,7 +211,8 @@ def page_map(basemap):
     g = S.grid(); pred, idx, med = S.grid_prediction(); lp = S.listing_predictions()
     left, right = st.columns([3, 2])
     with left:
-        layer = st.radio("Colour layer", ["Predicted TL/m²", "Price index", "None"], horizontal=True)
+        layer = st.radio("Colour layer", ["Predicted TL/m²", "Price index", "None"], horizontal=True,
+                         help="Both layers show the standard parcel: " + GLOSSARY["Standard parcel"])
         m = M.base_map(map_center(), 12, basemap, S.boundary())
         if layer == "Predicted TL/m²":
             vmin, vmax = np.percentile(pred, 2), np.percentile(pred, 98)
@@ -248,7 +260,9 @@ def page_fair_price(basemap):
          "For a new parcel: click its location on the map, then replace the example details and the example "
          "asking price with the real ones.",
          "Read the verdict under the numbers: Underpriced, Fair or Overpriced."])
-    tol = st.slider("Fair band (± % around the predicted value)", 5, 30, int(C.FAIR_PRICE_TOLERANCE * 100)) / 100
+    tol = st.slider("Fair band (± % around the predicted value)", 5, 30, int(C.FAIR_PRICE_TOLERANCE * 100),
+                    help="How far the asking price may be from the model's estimate and still count as fair. "
+                         "15 % is the default of this project.") / 100
     lp = S.listing_predictions()
     mode = st.radio("Parcel", ["Select an existing listing", "Enter a new parcel"], horizontal=True)
     if mode == "Select an existing listing":
@@ -273,10 +287,14 @@ def page_fair_price(basemap):
         pt = clicked_point(out) or last or (map_center()[1], map_center()[0])
         st.session_state["last_point"] = pt
         c1, c2 = st.columns(2)
-        lat = c1.number_input("Latitude", value=float(pt[1]), format="%.6f")
-        lon = c2.number_input("Longitude", value=float(pt[0]), format="%.6f")
+        lat = c1.number_input("Latitude", value=float(pt[1]), format="%.6f",
+                              help="Filled in from your click on the map; you can also type it.")
+        lon = c2.number_input("Longitude", value=float(pt[0]), format="%.6f",
+                              help="Filled in from your click on the map; you can also type it.")
         parcel = parcel_inputs("fair")
-        asking = st.number_input("Asking price (TL)", 1_000.0, 1e11, 2_500_000.0, step=50_000.0)
+        asking = st.number_input("Asking price of the whole parcel (TL), example value: replace it", 1_000.0, 1e11,
+                                 2_500_000.0, step=50_000.0,
+                                 help="The total price the seller asks for the parcel, not the price per m².")
         res = S.predict_point(lon, lat, parcel)
         pred_unit = res["unit_tl_m2"]
         if not res["inside"]:
