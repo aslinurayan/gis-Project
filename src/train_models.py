@@ -100,12 +100,14 @@ def run_training(df: pd.DataFrame, grid: pd.DataFrame | None = None, models=None
         for stage, m in (("default", m_base), ("tuned", m_cv)):
             rows.append({"model": MODEL_LABELS[name], "key": name, "parameters": stage,
                          "CV_R2": m["R2"], "CV_RMSE_TL_m2": m["RMSE_TL_m2"], "CV_MAE_TL_m2": m["MAE_TL_m2"],
-                         "CV_MAPE_pct": m["MAPE_pct"],
+                         "CV_MAPE_pct": m["MAPE_pct"], "CV_R2_log": m["R2_log"],
                          "Test_R2": m_test["R2"] if stage == "tuned" else np.nan,
+                         "Test_R2_log": m_test["R2_log"] if stage == "tuned" else np.nan,
                          "Test_RMSE_TL_m2": m_test["RMSE_TL_m2"] if stage == "tuned" else np.nan,
                          "note": note if stage == "tuned" else "baseline (default parameters)"})
         log(f"  {MODEL_LABELS[name]:13s} default RMSE {m_base['RMSE_TL_m2']:8.0f} | tuned RMSE "
-            f"{m_cv['RMSE_TL_m2']:8.0f} R² {m_cv['R2']:.3f} | test R² {m_test['R2']:.3f} "
+            f"{m_cv['RMSE_TL_m2']:8.0f} R² {m_cv['R2']:.3f} (log {m_cv['R2_log']:.3f}) | test R² {m_test['R2']:.3f} "
+            f"(log {m_test['R2_log']:.3f}) "
             f"({time.time() - t0:.0f} s)")
 
     comparison = pd.DataFrame(rows)
