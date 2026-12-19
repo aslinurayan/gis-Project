@@ -13,7 +13,8 @@ from src import config as C
 from src.value_map import INDEX_COLORS, INDEX_LABELS
 
 # Map style shared by every page (matches the app theme in app/ui.py).
-BOUNDARY_STYLE = {"color": "#11635c", "weight": 2.5, "dashArray": "6 4", "fillOpacity": 0}
+BOUNDARY_STYLE = {"color": "#11635c", "weight": 2.8, "fillOpacity": 0}
+BOUNDARY_HALO = {"color": "#ffffff", "weight": 6, "opacity": 0.85, "fillOpacity": 0}
 MARKER_EDGE = "#ffffff"
 
 _LL_TO_MERC = Transformer.from_crs(C.CRS_GEOGRAPHIC, "EPSG:3857", always_xy=True)
@@ -21,10 +22,16 @@ _MERC_TO_LL = Transformer.from_crs("EPSG:3857", C.CRS_GEOGRAPHIC, always_xy=True
 
 BASEMAPS = {
     "None (works offline)": None,
+    "Soft colours (CartoDB Voyager)": "CartoDB voyager",
+    "Light grey (CartoDB Positron)": "CartoDB positron",
     "OpenStreetMap": "OpenStreetMap",
-    "Light (CartoDB)": "CartoDB positron",
     "Satellite (Esri)": "Esri.WorldImagery",
 }
+DEFAULT_BASEMAP = 1  # Soft colours
+
+# Direct tile URLs: a name lookup can resolve to a provider that needs an API key.
+_CARTO = {"CartoDB voyager": ("rastertiles/voyager", "Soft colours"),
+          "CartoDB positron": ("light_all", "Light grey")}
 
 
 def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.Map:
@@ -34,19 +41,26 @@ def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.
         folium.TileLayer(
             tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             attr="Esri World Imagery", name="Satellite").add_to(m)
-    elif tiles == "CartoDB positron":
-        # Direct CartoDB URL: name lookup can resolve to a provider that needs an API key.
+    elif tiles in _CARTO:
+        path, name = _CARTO[tiles]
         m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
         folium.TileLayer(
-            tiles="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-            attr="&copy; OpenStreetMap contributors &copy; CARTO", name="Light",
+            tiles=f"https://{{s}}.basemaps.cartocdn.com/{path}/{{z}}/{{x}}/{{y}}{{r}}.png",
+            attr="&copy; OpenStreetMap contributors &copy; CARTO", name=name,
             subdomains="abcd", max_zoom=20).add_to(m)
+    elif tiles is None:
+        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
     else:
-        m = folium.Map(location=center, zoom_start=zoom, tiles=tiles, control_scale=True)
+        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
+        folium.TileLayer(tiles, name="OpenStreetMap").add_to(m)
     if boundary is not None:
-        folium.GeoJson(boundary.to_crs(C.CRS_GEOGRAPHIC).__geo_interface__, name="Study area",
-                       style_function=lambda f: BOUNDARY_STYLE,
+        gj = boundary.to_crs(C.CRS_GEOGRAPHIC).__geo_interface__
+        folium.GeoJson(gj, name="Study area (outline)", style_function=lambda f: BOUNDARY_HALO,
+                       interactive=False, control=False).add_to(m)
+        folium.GeoJson(gj, name="Study area boundary", style_function=lambda f: BOUNDARY_STYLE,
                        interactive=False).add_to(m)
+    # A button (top right) to switch the map layers on and off; it lists every layer added later too.
+    folium.LayerControl(position="topright", collapsed=True).add_to(m)
     return m
 
 
@@ -98,8 +112,32 @@ def legend_html(title: str, items: list[tuple[str, str]]) -> str:
             f'<div style="font-weight:700;margin-bottom:3px">{title}</div>{rows}</div>')
 
 
+def colorbar_html(title: str, vmin: float, vmax: float, cmap: str = "magma_r", unit: str = "TL/m²") -> str:
+    """A small colour bar card for continuous layers (value map, change in %)."""
+    cm = colormaps[cmap]
+    stops = ", ".join("#%02x%02x%02x" % tuple(int(255 * c) for c in cm(t)[:3]) for t in np.linspace(0, 1, 9))
+    mid = (vmin + vmax) / 2
+    fmt = (lambda v: f"{v:+,.0f}") if unit == "%" else (lambda v: f"{v:,.0f}")
+    return (f'<div style="font-family:sans-serif;font-size:12px;color:#1d2b2a;width:210px;'
+            f'background:rgba(255,255,255,0.94);padding:8px 11px;border-radius:10px;border:1px solid #d3ddd8;'
+            f'border-top:3px solid #d9952b;box-shadow:0 2px 6px rgba(0,0,0,0.12)">'
+            f'<div style="font-weight:700;margin-bottom:5px">{title}</div>'
+            f'<div style="height:11px;border-radius:6px;background:linear-gradient(90deg, {stops});'
+            f'border:1px solid rgba(0,0,0,0.15)"></div>'
+            f'<div style="display:flex;justify-content:space-between;margin-top:3px">'
+            f'<span>{fmt(vmin)}</span><span>{fmt(mid)}</span><span>{fmt(vmax)}</span></div>'
+            f'<div style="text-align:right;color:#5b6b68">{unit}</div></div>')
+
+
+def add_colorbar(m, title, vmin, vmax, cmap="magma_r", unit="TL/m²"):
+    _add_box(m, colorbar_html(title, vmin, vmax, cmap, unit))
+
+
 def add_legend(m, title, items):
-    html = legend_html(title, items)
+    _add_box(m, legend_html(title, items))
+
+
+def _add_box(m, html):
     tpl = Template(f"""
     {{% macro html(this, kwargs) %}}
     <div style="position:absolute;z-index:9999;bottom:24px;right:10px;">{html}</div>
@@ -120,7 +158,7 @@ def continuous_legend_items(vmin, vmax, cmap="magma_r", n=5, unit="TL/m²"):
 
 
 def add_listings(m, df: pd.DataFrame, color_col: str | None = None, colors: dict | None = None,
-                 name="Listings", radius=5, popup_cols=None, labels: dict | None = None):
+                 name="Listings", radius=4.5, popup_cols=None, labels: dict | None = None):
     fg = folium.FeatureGroup(name=name)
     popup_cols = popup_cols or []
     labels = labels or {}
@@ -128,7 +166,7 @@ def add_listings(m, df: pd.DataFrame, color_col: str | None = None, colors: dict
         color = colors.get(r[color_col], "#333") if color_col and colors else "#333"
         html = "<br>".join(f"<b>{labels.get(c, c)}</b>: {_fmt(r[c])}" for c in popup_cols if c in r.index)
         folium.CircleMarker(
-            location=[r[C.COL_LAT], r[C.COL_LON]], radius=radius, color=MARKER_EDGE, weight=1.2,
+            location=[r[C.COL_LAT], r[C.COL_LON]], radius=radius, color=MARKER_EDGE, weight=1,
             fill=True, fill_color=color, fill_opacity=0.9,
             tooltip=f"#{i}", popup=folium.Popup(html, max_width=280) if html else None,
         ).add_to(fg)

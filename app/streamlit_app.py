@@ -135,7 +135,7 @@ def sidebar() -> tuple[str, str]:
     st.session_state["_current_page"] = page
     sb.divider()
     sb.markdown("<div class='lv-side-label'>Map and model</div>", unsafe_allow_html=True)
-    basemap = sb.selectbox("Background map (optional)", list(M.BASEMAPS), index=1,
+    basemap = sb.selectbox("Background map (optional)", list(M.BASEMAPS), index=M.DEFAULT_BASEMAP,
                            help="The background map is only decoration. Choose 'None' to run "
                                 "without any online service.")
     b = S.bundle()
