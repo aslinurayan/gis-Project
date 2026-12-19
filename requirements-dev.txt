@@ -5,3 +5,4 @@ esda>=2.5                # residual Moran's I
 libpysal>=4.10
 pytest>=8
 jupyter
+osmnx>=2.0             # 2.2, only for src.fetch_osm (downloads OpenStreetMap layers)

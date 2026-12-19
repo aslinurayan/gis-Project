@@ -26,3 +26,6 @@ outputs/downloads/
 .DS_Store
 .vscode/
 .idea/
+
+# Inputs downloaded from Earth Engine / OpenStreetMap (re-exportable, large)
+data/external/
