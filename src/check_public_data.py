@@ -6,7 +6,7 @@ repository and the Zenodo archive may contain only the variables the model
 needs (coordinates, price, m², zoning, date). Listing numbers (İlan No), URLs
 and any seller information must stay in the private report appendix.
 
-This script scans every CSV / GeoJSON / GPKG file tracked by git (or every
+This script scans every CSV / GeoJSON / GPKG file and every notebook tracked by git (or every
 file under data/ and outputs/ when git is not available) and fails if it finds
 a private column or a value that looks like a listing URL.
 
@@ -28,6 +28,8 @@ from .data_io import column_key
 PRIVATE_KEYS = {column_key(c) for c in C.PRIVATE_COLUMNS} | {"ilan_no", "listing_id", "url", "seller_name",
                                                              "phone", "telefon", "satici"}
 URL_RE = re.compile(r"https?://", re.I)
+# A link to a single listing, or a listing number, inside a notebook's code or outputs.
+LISTING_LINK_RE = re.compile(r"(sahibinden|hepsiemlak|emlakjet|zingat)\.com/\S+|ilan[ _-]?no", re.I)
 
 
 def tracked_files() -> list[Path]:
@@ -36,11 +38,15 @@ def tracked_files() -> list[Path]:
         files = [C.ROOT / f for f in out.splitlines()]
     except Exception:  # noqa: BLE001
         files = [p for d in ("data", "outputs") for p in (C.ROOT / d).rglob("*")]
-    return [f for f in files if f.suffix.lower() in (".csv", ".geojson", ".gpkg", ".parquet") and f.exists()]
+    return [f for f in files if f.suffix.lower() in (".csv", ".geojson", ".gpkg", ".parquet", ".ipynb")
+            and f.exists()]
 
 
 def check(path: Path) -> list[str]:
     problems = []
+    if path.suffix.lower() == ".ipynb":
+        hits = sorted({m.group(0)[:40] for m in LISTING_LINK_RE.finditer(path.read_text(encoding="utf-8"))})
+        return [f"listing link or number in the notebook: {', '.join(hits)}"] if hits else []
     try:
         if path.suffix.lower() == ".csv":
             df = pd.read_csv(path, nrows=2000, dtype=str)
