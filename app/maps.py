@@ -113,12 +113,13 @@ def continuous_legend_items(vmin, vmax, cmap="magma_r", n=5, unit="TL/m²"):
 
 
 def add_listings(m, df: pd.DataFrame, color_col: str | None = None, colors: dict | None = None,
-                 name="Listings", radius=5, popup_cols=None):
+                 name="Listings", radius=5, popup_cols=None, labels: dict | None = None):
     fg = folium.FeatureGroup(name=name)
     popup_cols = popup_cols or []
+    labels = labels or {}
     for i, r in df.iterrows():
         color = colors.get(r[color_col], "#333") if color_col and colors else "#333"
-        html = "<br>".join(f"<b>{c}</b>: {_fmt(r[c])}" for c in popup_cols if c in r.index)
+        html = "<br>".join(f"<b>{labels.get(c, c)}</b>: {_fmt(r[c])}" for c in popup_cols if c in r.index)
         folium.CircleMarker(
             location=[r[C.COL_LAT], r[C.COL_LON]], radius=radius, color="#222", weight=0.7,
             fill=True, fill_color=color, fill_opacity=0.9,

@@ -142,6 +142,16 @@ def map_center():
     return [float(g[C.COL_LAT].median()), float(g[C.COL_LON].median())]
 
 
+# Readable names for table columns and map pop-ups.
+DISPLAY = {
+    "zoning": "Zoning", C.COL_AREA: "Area (m²)", C.COL_PRICE: "Asking price (TL)",
+    C.COL_TARGET: "Asking price (TL/m²)", "predicted_tl_m2": "Model estimate (TL/m²)",
+    "value_class": "Value class", "kaks": "KAKS (emsal)", "gabari": "Gabari (m)",
+    "title_deed": "Title deed", "from_whom": "Listed by", C.COL_DATE: "Date recorded",
+    "dist_m": "Distance (m)", "asking/predicted %": "Asking / estimate (%)",
+    C.COL_LAT: "Latitude", C.COL_LON: "Longitude",
+}
+
 PARCEL_POPUP = ["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class",
                 "kaks", "gabari", "title_deed", "from_whom", C.COL_DATE]
 
@@ -222,7 +232,7 @@ def page_map(basemap):
         elif layer == "Price index":
             M.index_overlay(m, g[C.COL_LON], g[C.COL_LAT], idx)
             M.add_legend(m, "Price index", M.INDEX_LEGEND)
-        M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP)
+        M.add_listings(m, lp, "value_class", S.CLASS_COLORS, popup_cols=PARCEL_POPUP, labels=DISPLAY)
         out = st_folium(m, height=560, use_container_width=True, key="map_main",
                         returned_objects=["last_clicked", "last_object_clicked"])
         st.markdown("**Dots = listings**, coloured by their asking price compared with the model's estimate: "
@@ -258,7 +268,8 @@ def page_map(basemap):
                 pct = (lst["ratio_ask_to_pred"] - 1) * 100
                 st.markdown(f"Its asking price is **{abs(pct):.0f} % {'above' if pct >= 0 else 'below'}** the "
                             f"model's estimate, so it is classed as **{lst['value_class']}**.")
-            st.dataframe(lst[[c for c in PARCEL_POPUP if c in lst.index]].to_frame("value"), width="stretch")
+            st.dataframe(lst[[c for c in PARCEL_POPUP if c in lst.index]].rename(DISPLAY).to_frame("value"),
+                         width="stretch")
         with st.expander("Location features used by the model (from the local feature store)"):
             feats = {k: v for k, v in r["features"].items() if k not in ("inside_grid",)}
             st.dataframe(pd.Series(feats, name="value").to_frame(), width="stretch")
@@ -279,7 +290,7 @@ def page_fair_price(basemap):
     lp = S.listing_predictions()
     mode = st.radio("Parcel", ["Select an existing listing", "Enter a new parcel"], horizontal=True)
     if mode == "Select an existing listing":
-        labels = [f"#{i} · {r.zoning} · {r[C.COL_AREA]:,.0f} m² · {r[C.COL_PRICE]:,.0f} TL"
+        labels = [f"Listing {i + 1} · {r.zoning} · {r[C.COL_AREA]:,.0f} m² · asking {r[C.COL_PRICE]:,.0f} TL"
                   for i, r in lp.iterrows()]
         i = st.selectbox("Listing", range(len(lp)), format_func=lambda k: labels[k])
         r = lp.iloc[i]
@@ -340,7 +351,7 @@ def page_fair_price(basemap):
     near = near[near["dist_m"] > 1].nsmallest(5, "dist_m")
     st.markdown("**Comparable listings nearby** (the five closest listings, to compare prices)")
     st.dataframe(near[["dist_m", "zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class"]]
-                 .round(0), width="stretch", hide_index=True)
+                 .round(0).rename(columns=DISPLAY), width="stretch", hide_index=True)
 
 
 def page_search(basemap):
@@ -366,7 +377,8 @@ def page_search(basemap):
     best = f.head(top).reset_index(drop=True)
     m = M.base_map(map_center(), 12, basemap, S.boundary())
     M.add_listings(m, lp, "value_class", {k: "#cccccc" for k in S.CLASS_COLORS}, name="All listings", radius=3)
-    M.add_listings(m, best, "value_class", S.CLASS_COLORS, name="Best options", radius=7, popup_cols=PARCEL_POPUP)
+    M.add_listings(m, best, "value_class", S.CLASS_COLORS, name="Best options", radius=7, popup_cols=PARCEL_POPUP,
+                   labels=DISPLAY)
     import folium
     for i, r in best.iterrows():
         folium.Marker([r[C.COL_LAT], r[C.COL_LON]], icon=folium.DivIcon(
@@ -377,7 +389,8 @@ def page_search(basemap):
     show.index = show.index + 1
     show["asking/predicted %"] = (show["ratio_ask_to_pred"] * 100).round(0)
     st.dataframe(show[["zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "asking/predicted %",
-                       "value_class", "kaks", "title_deed", C.COL_LAT, C.COL_LON]].round(1), width="stretch")
+                       "value_class", "kaks", "title_deed", C.COL_LAT, C.COL_LON]].round(1).rename(columns=DISPLAY),
+                 width="stretch")
 
 
 def page_scenarios(basemap):
@@ -714,6 +727,9 @@ def page_performance(_basemap):
         st.markdown("**Comparison of the models** (spatial block cross-validation, TL/m²; test = held-out spatial blocks)")
         st.dataframe(pd.read_csv(out / "model_comparison.csv").drop(columns="key").round(3),
                      width="stretch", hide_index=True)
+        st.caption("CV = spatial cross-validation (tested on unseen 2 km blocks); Test = a separate set of "
+                   "held-out blocks. R² closer to 1 is better; RMSE, MAE (TL/m²) and MAPE (%) are errors, so lower "
+                   "is better. '_log' columns measure the error in relative (percentage) terms.")
     if (out / "training_summary.json").exists():
         s = json.loads((out / "training_summary.json").read_text())
         explain(f"The selected model explains about <b>{s['spatial_cv']['R2_log'] * 100:.0f} %</b> of the "

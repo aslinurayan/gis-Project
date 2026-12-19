@@ -199,4 +199,4 @@ def clear_caches():
 
 
 def fmt_tl(v: float) -> str:
-    return f"{v:,.0f} TL".replace(",", ".")
+    return f"{v:,.0f} TL"
