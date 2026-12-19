@@ -107,11 +107,31 @@ iframe[title*="streamlit_folium"] {{ border-radius: 14px; border: 1px solid {LIN
 /* tabs */
 button[data-baseweb="tab"] p {{ font-weight: 600; }}
 
-/* sidebar */
-section[data-testid="stSidebar"] .lv-side-brand {{ font-weight: 800; color: {BRAND_DARK}; font-size: 1.05rem; }}
-section[data-testid="stSidebar"] .lv-side-sub {{ font-size: 0.8rem; color: {MUTED}; line-height: 1.45; }}
-section[data-testid="stSidebar"] .lv-side-model {{ background: #fff; border: 1px solid {LINE}; border-radius: 10px;
-  padding: 8px 10px; font-size: 0.82rem; line-height: 1.5; }}
+/* sidebar: readable navigation menu */
+section[data-testid="stSidebar"] .lv-side-brand {{ font-weight: 800; color: {BRAND_DARK}; font-size: 1.25rem;
+  line-height: 1.2; margin-top: -0.6rem; }}
+section[data-testid="stSidebar"] .lv-side-title {{ font-size: 0.85rem; color: {INK}; line-height: 1.4; margin: 4px 0 10px; }}
+section[data-testid="stSidebar"] .lv-side-team {{ background: #fff; border: 1px solid {LINE}; border-radius: 12px;
+  padding: 9px 12px; font-size: 0.85rem; line-height: 1.55; color: {INK}; }}
+section[data-testid="stSidebar"] .lv-side-team .lv-role {{ font-size: 0.72rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: {MUTED}; margin-top: 4px; }}
+section[data-testid="stSidebar"] .lv-side-label {{ font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: {MUTED}; margin: 14px 0 2px 6px; }}
+section[data-testid="stSidebar"] div[role="radiogroup"] {{ gap: 4px; width: 100%; }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label {{ width: 100%; margin: 0;
+  padding: 10px 14px; border-radius: 12px; cursor: pointer; transition: background 0.15s ease; }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {{ display: none; }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p {{ font-size: 1.0rem; font-weight: 650;
+  color: {INK}; }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {{ background: rgba(17, 99, 92, 0.09); }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {{
+  background: linear-gradient(120deg, {BRAND} 0%, {BRAND_DARK} 100%);
+  box-shadow: 0 4px 12px rgba(12, 74, 69, 0.25); }}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p,
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) span {{ color: #fff; }}
+section[data-testid="stSidebar"] .lv-side-model {{ background: #fff; border: 1px solid {LINE}; border-radius: 12px;
+  padding: 9px 12px; font-size: 0.85rem; line-height: 1.6; color: {INK}; }}
+section[data-testid="stSidebar"] hr {{ margin: 14px 0 6px; }}
 
 /* footer */
 .lv-footer {{ margin-top: 18px; border-top: 1px solid {LINE}; padding-top: 12px; font-size: 0.8rem; color: {MUTED}; }}

@@ -114,21 +114,35 @@ def footer():
         unsafe_allow_html=True)
 
 
+PAGE_ICONS = {
+    "Map & valuation": "map", "Fair-price check": "price_check", "Search listings": "search",
+    "Scenarios": "tune", "Price index map": "bar_chart", "Upload data & update model": "upload_file",
+    "Model performance": "insights", "Downloads": "download", "About & data sources": "info",
+}
+
+
 def sidebar() -> tuple[str, str]:
-    st.sidebar.markdown(
+    sb = st.sidebar
+    team = "<br>".join(f"{n} <span style='color:#5b6b68'>· {no}</span>" for n, no in C.GROUP_MEMBERS)
+    sb.markdown(
         f"<div class='lv-side-brand'>Gölbaşı Land Value</div>"
-        f"<div class='lv-side-sub'>{C.PROJECT_TITLE}<br>{' · '.join(n for n, _ in C.GROUP_MEMBERS)}<br>"
-        f"Supervisor: {C.SUPERVISOR}</div>", unsafe_allow_html=True)
-    page = st.sidebar.radio("Page", PAGES, format_func=lambda p: f"{PAGES.index(p) + 1}. {p}")
+        f"<div class='lv-side-title'>{C.PROJECT_TITLE}</div>"
+        f"<div class='lv-side-team'><div class='lv-role'>Group members</div>{team}"
+        f"<div class='lv-role'>Supervisor</div>{C.SUPERVISOR}</div>"
+        f"<div class='lv-side-label'>Pages</div>", unsafe_allow_html=True)
+    page = sb.radio("Page", PAGES, format_func=lambda p: f":material/{PAGE_ICONS[p]}: {p}",
+                    label_visibility="collapsed")
     st.session_state["_current_page"] = page
-    basemap = st.sidebar.selectbox("Background map (optional)", list(M.BASEMAPS), index=1,
-                                   help="The background map is only decoration. Choose 'None' to run "
-                                        "without any online service.")
+    sb.divider()
+    sb.markdown("<div class='lv-side-label'>Map and model</div>", unsafe_allow_html=True)
+    basemap = sb.selectbox("Background map (optional)", list(M.BASEMAPS), index=1,
+                           help="The background map is only decoration. Choose 'None' to run "
+                                "without any online service.")
     b = S.bundle()
-    st.sidebar.markdown(f"<div class='lv-side-model'><b>Model:</b> {b.label} {b.version}<br>"
-                        f"Trained: {b.trained_at}<br>"
-                        f"Spatial-CV R²: {b.metrics.get('spatial_cv', {}).get('R2', float('nan')):.3f}</div>",
-                        unsafe_allow_html=True)
+    sb.markdown(f"<div class='lv-side-model'><b>Model:</b> {b.label} {b.version}<br>"
+                f"<b>Trained:</b> {b.trained_at}<br>"
+                f"<b>Spatial-CV R²:</b> {b.metrics.get('spatial_cv', {}).get('R2', float('nan')):.3f}</div>",
+                unsafe_allow_html=True)
     return page, basemap
 
 
