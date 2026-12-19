@@ -35,12 +35,11 @@ CSS = f"""
 <style>
 /* page width and spacing */
 .block-container {{ padding-top: 1.6rem; padding-bottom: 2.5rem; max-width: 1380px; }}
-div[data-testid="stVerticalBlock"] {{ gap: 0.85rem; }}
 h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 
 /* header band */
-.lv-hero {{ background: linear-gradient(120deg, {BRAND_DARK} 0%, {BRAND} 62%, #2f8a78 100%);
-  color: #fff; border-radius: 16px; padding: 18px 24px 16px; margin-bottom: 4px;
+.lv-hero {{ margin: 0 0 10px; background: linear-gradient(120deg, {BRAND_DARK} 0%, {BRAND} 62%, #2f8a78 100%);
+  color: #fff; border-radius: 16px; padding: 18px 24px 16px;
   box-shadow: 0 6px 18px rgba(12, 74, 69, 0.18); position: relative; overflow: hidden; }}
 .lv-hero:after {{ content: ""; position: absolute; right: -60px; bottom: -80px; width: 260px; height: 260px;
   border-radius: 50%; border: 28px solid rgba(217, 149, 43, 0.28); }}
@@ -57,10 +56,10 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .lv-pagehead .lv-num {{ background: {ACCENT}; color: #fff; font-weight: 700; border-radius: 8px;
   padding: 1px 9px; font-size: 0.9rem; }}
 .lv-pagehead .lv-h {{ font-size: 1.5rem; font-weight: 720; color: {INK}; }}
-.lv-intro {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 14px 18px; }}
+.lv-intro {{ margin: 6px 0 14px; background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 14px 18px; }}
 .lv-intro .lv-what {{ font-size: 1.0rem; color: {INK}; margin-bottom: 8px; }}
 .lv-steps {{ display: flex; flex-wrap: wrap; gap: 8px; }}
-.lv-step {{ flex: 1 1 210px; background: #f3f7f5; border-radius: 10px; padding: 8px 10px;
+.lv-step {{ box-sizing: border-box; min-width: 0; flex: 1 1 210px; background: #f3f7f5; border-radius: 10px; padding: 8px 10px;
   font-size: 0.88rem; color: {INK}; display: flex; gap: 8px; align-items: flex-start; }}
 .lv-step span {{ background: {BRAND}; color: #fff; border-radius: 50%; min-width: 22px; height: 22px;
   display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; }}
@@ -70,30 +69,34 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
   border-left: 4px solid {ACCENT}; padding-left: 9px; }}
 
 /* result cards */
-.lv-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }}
-.lv-card {{ background: #fff; border: 1px solid {LINE}; border-top: 4px solid var(--tone);
-  border-radius: 12px; padding: 10px 14px 11px; box-shadow: 0 1px 3px rgba(29, 43, 42, 0.06); }}
+.lv-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px; margin: 6px 0 14px; }}
+.lv-card {{ box-sizing: border-box; min-width: 0; margin: 0; background: #fff; border: 1px solid {LINE};
+  border-top: 4px solid var(--tone); border-radius: 12px; padding: 10px 14px 12px;
+  box-shadow: 0 1px 3px rgba(29, 43, 42, 0.06); overflow-wrap: anywhere; }}
 .lv-card .lv-k {{ font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: {MUTED}; }}
-.lv-card .lv-v {{ font-size: 1.45rem; font-weight: 750; color: {INK}; line-height: 1.3; }}
-.lv-card .lv-s {{ font-size: 0.83rem; color: {MUTED}; }}
+.lv-card .lv-v {{ font-size: 1.3rem; font-weight: 750; color: {INK}; line-height: 1.3; margin: 2px 0; }}
+.lv-card .lv-s {{ font-size: 0.82rem; color: {MUTED}; line-height: 1.35; }}
 
 /* st.metric looks like a card everywhere */
 div[data-testid="stMetric"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 12px;
   padding: 10px 14px; box-shadow: 0 1px 3px rgba(29, 43, 42, 0.06); }}
 div[data-testid="stMetricLabel"] p {{ font-size: 0.8rem; color: {MUTED}; }}
+div[data-testid="stMetricValue"] {{ font-size: 1.35rem; white-space: normal; overflow-wrap: anywhere; }}
+div[data-testid="stMetricValue"] > div {{ white-space: normal; overflow: visible; text-overflow: clip; }}
 
 /* verdict banner (fair-price check) */
-.lv-verdict {{ border-radius: 14px; padding: 14px 18px; color: #fff; background: var(--tone);
+.lv-verdict {{ margin: 6px 0 12px; border-radius: 14px; padding: 14px 18px; color: #fff; background: var(--tone);
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }}
 .lv-verdict .lv-label {{ font-size: 1.7rem; font-weight: 800; letter-spacing: 0.04em; }}
 .lv-verdict .lv-band {{ font-size: 0.95rem; opacity: 0.95; }}
 
 /* plain-language explanation under a result */
 .lv-explain {{ background: #eef5f2; border-left: 4px solid {BRAND}; border-radius: 10px;
-  padding: 10px 14px; margin: 4px 0; color: {INK}; }}
+  padding: 10px 14px; margin: 8px 0 12px; color: {INK}; }}
 
 /* empty state (before the user clicks) */
-.lv-empty {{ background: #fff; border: 1.5px dashed {LINE}; border-radius: 14px; padding: 22px 18px;
+.lv-empty {{ margin: 6px 0 14px; background: #fff; border: 1.5px dashed {LINE}; border-radius: 14px; padding: 22px 18px;
   text-align: center; color: {MUTED}; }}
 .lv-empty b {{ color: {INK}; font-size: 1.05rem; }}
 
@@ -120,7 +123,10 @@ section[data-testid="stSidebar"] .lv-side-model {{ background: #fff; border: 1px
 
 def apply_style():
     """Add the app's style sheet to the page (call once per run)."""
-    st.markdown(CSS, unsafe_allow_html=True)
+    if hasattr(st, "html"):
+        st.html(CSS)
+    else:
+        st.markdown(CSS, unsafe_allow_html=True)
 
 
 def hero(kicker: str, title: str, chips: list[str], people_html: str):
@@ -155,13 +161,16 @@ def section(title: str):
 def card_html(label: str, value: str, sub: str = "", tone: str = "brand") -> str:
     color = TONES.get(tone, tone)
     sub_html = f"<div class='lv-s'>{sub}</div>" if sub else ""
-    return (f"<div class='lv-card' style='--tone:{color}'><div class='lv-k'>{escape(label)}</div>"
+    return (f"<div class='lv-card' style='--tone:{color};box-sizing:border-box;min-width:0;"
+            f"border-top:4px solid {color}'><div class='lv-k'>{escape(label)}</div>"
             f"<div class='lv-v'>{escape(value)}</div>{sub_html}</div>")
 
 
 def cards(items: list[tuple]):
     """A row of result cards. Each item is (label, value[, sub[, tone]])."""
-    st.markdown("<div class='lv-grid'>" + "".join(card_html(*it) for it in items) + "</div>",
+    st.markdown("<div class='lv-grid' style='display:grid;gap:12px;margin:6px 0 14px;"
+                "grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))'>"
+                + "".join(card_html(*it) for it in items) + "</div>",
                 unsafe_allow_html=True)
 
 
