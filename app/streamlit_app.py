@@ -235,22 +235,24 @@ def page_map(basemap):
     with right:
         pt = clicked_point(out)
         if pt is None:
-            st.info("Click on the map to value a location.")
-            st.metric("Study-area median (standard parcel)", f"{med:,.0f} TL/m²")
+            U.empty_state("Click on the map to value a location",
+                          "The estimate for the clicked point and your parcel details will appear here.")
+            U.cards([("Study-area median", f"{med:,.0f} TL/m²", "standard parcel, price index 100", "accent")])
             return
         lon, lat = pt
         st.session_state["last_point"] = pt
-        st.markdown(f"**Location:** {lat:.5f} N, {lon:.5f} E")
+        U.section(f"Selected location: {lat:.5f} N, {lon:.5f} E")
         parcel = parcel_inputs("map")
         r = S.predict_point(lon, lat, parcel)
         if not r["inside"]:
             st.warning("This point is outside the study area grid; the prediction uses the nearest cell "
                        "and is not reliable.")
-        c1, c2 = st.columns(2)
-        c1.metric("Predicted unit value", f"{r['unit_tl_m2']:,.0f} TL/m²")
-        c2.metric("Price index", f"{r['index']:.0f}", help="Study-area median = 100")
-        st.metric("Predicted value of the whole parcel", S.fmt_tl(r["unit_tl_m2"] * parcel[C.COL_AREA]))
         diff = r["index"] - 100
+        U.section("Estimate")
+        U.cards([("Predicted unit value", f"{r['unit_tl_m2']:,.0f} TL/m²", "per square metre", "brand"),
+                 ("Price index", f"{r['index']:.0f}", f"{diff:+.0f} % vs the district median (100)", "accent"),
+                 ("Whole parcel", S.fmt_tl(r["unit_tl_m2"] * parcel[C.COL_AREA]),
+                  f"{parcel[C.COL_AREA]:,.0f} m² × unit value", "brand")])
         where = (f"{abs(diff):.0f} % more expensive than" if diff > 0.5 else
                  f"{abs(diff):.0f} % cheaper than" if diff < -0.5 else "about the same as")
         explain(f"A {parcel[C.COL_AREA]:,.0f} m² {parcel['zoning'].lower()} parcel at this point is estimated at "
@@ -324,14 +326,13 @@ def page_fair_price(basemap):
     ratio = asking / pred_total
     label = S.value_class(ratio, tol)
     color = S.CLASS_COLORS[label]
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Asking price", S.fmt_tl(asking), f"{asking / area:,.0f} TL/m²", delta_color="off")
-    c2.metric("Predicted value", S.fmt_tl(pred_total), f"{pred_unit:,.0f} TL/m²", delta_color="off")
-    c3.metric("Asking / predicted", f"{ratio * 100:.0f} %", f"{(ratio - 1) * 100:+.0f} %", delta_color="inverse")
-    st.markdown(f"<div style='font-size:1.6rem;font-weight:700;color:{color}'>{label.upper()}</div>"
-                f"<div>Fair band: {pred_total * (1 - tol):,.0f} – {pred_total * (1 + tol):,.0f} TL "
-                f"(±{tol * 100:.0f} %)</div>", unsafe_allow_html=True)
     pct = (ratio - 1) * 100
+    U.section("Result")
+    U.verdict(label, color, f"Fair band: {pred_total * (1 - tol):,.0f} – {pred_total * (1 + tol):,.0f} TL "
+                            f"(±{tol * 100:.0f} % around the estimate)")
+    U.cards([("Asking price", S.fmt_tl(asking), f"{asking / area:,.0f} TL/m²", "muted"),
+             ("Predicted value", S.fmt_tl(pred_total), f"{pred_unit:,.0f} TL/m²", "brand"),
+             ("Asking / predicted", f"{ratio * 100:.0f} %", f"{pct:+.0f} % compared with the estimate", color)])
     if label == "Fair":
         verdict = (f"is within ±{tol * 100:.0f} % of the estimate, so it is <b>fair</b>")
     elif label == "Overpriced":
@@ -476,11 +477,11 @@ def page_scenarios(basemap):
                                   index=C.CATEGORICAL_FEATURES["zoning"].index(parcel["zoning"]),
                                   help=GLOSSARY["Zoning (imar durumu)"])
         after = S.predict_point(pt[0], pt[1], {**parcel, "kaks": new_kaks, "zoning": new_zoning})["unit_tl_m2"]
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Current", f"{base:,.0f} TL/m²")
-        c2.metric("Scenario", f"{after:,.0f} TL/m²", f"{(after / base - 1) * 100:+.1f} %")
-        c3.metric("Parcel value change", S.fmt_tl((after - base) * parcel[C.COL_AREA]))
         chg = (after / base - 1) * 100
+        U.cards([("Current", f"{base:,.0f} TL/m²", "with today's parcel details", "muted"),
+                 ("Scenario", f"{after:,.0f} TL/m²", f"{chg:+.1f} % after the change", "good" if chg >= 0 else "bad"),
+                 ("Parcel value change", S.fmt_tl((after - base) * parcel[C.COL_AREA]), "for the whole parcel",
+                  "accent")])
         explain(f"With KAKS <b>{new_kaks:.2f}</b> and <b>{new_zoning.lower()}</b> zoning, this parcel would be worth "
                 f"<b>{after:,.0f} TL/m²</b> instead of {base:,.0f} TL/m² ({chg:+.1f} %), a change of "
                 f"<b>{S.fmt_tl((after - base) * parcel[C.COL_AREA])}</b> for the whole parcel.")
@@ -521,6 +522,10 @@ def page_index(basemap):
         f"({med:,.0f} TL/m² for the standard parcel), 150 = 50 % more expensive, 70 = 30 % cheaper.",
         ["Read the colours with the legend: blue = cheaper than typical, red = more expensive.",
          "The bar chart under the map shows how much of the district falls in each class."])
+    hi = float((idx > 160).mean() * 100); lo = float((idx < 70).mean() * 100)
+    U.cards([("District median (index 100)", f"{med:,.0f} TL/m²", "standard parcel", "accent"),
+             ("Much more expensive", f"{hi:.0f} %", "of the area has an index over 160", "bad"),
+             ("Much cheaper", f"{lo:.0f} %", "of the area has an index under 70", "fair")])
     nb = S.neighbourhoods()
     unit = st.radio("Show by", ["Grid cell (30 m)"] + (["Neighbourhood (mahalle)"] if nb is not None else []),
                     horizontal=True)
@@ -732,14 +737,17 @@ def page_performance(_basemap):
                 f"in TL/m² when it is tested on areas it has never seen. Its typical error is large for single "
                 f"parcels (mean absolute error {s['spatial_cv']['MAE_TL_m2']:,.0f} TL/m²), so the app is best "
                 f"used to compare locations and prices, not as an exact appraisal.")
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}", help=GLOSSARY["R²"])
-        c2.metric("Random K-fold R² (same model)", f"{s['random_cv_same_model']['R2']:.3f}",
-                  help="Random CV ignores spatial autocorrelation and is usually optimistic.")
+        items = [("Spatial CV R² (best model)", f"{s['spatial_cv']['R2']:.3f}",
+                  "tested on unseen 2 km blocks", "brand"),
+                 ("Spatial CV R², log price", f"{s['spatial_cv']['R2_log']:.3f}", "relative (percentage) error",
+                  "brand"),
+                 ("Random K-fold R² (same model)", f"{s['random_cv_same_model']['R2']:.3f}",
+                  "ignores space, usually optimistic", "muted")]
         if s.get("residual_morans_i"):
-            c3.metric("Moran's I of residuals", f"{s['residual_morans_i']['I']:.3f}",
-                      help=f"p = {s['residual_morans_i']['p_value']:.3f}; close to 0 means little spatial "
-                           f"structure left in the errors.")
+            items.append(("Moran's I of residuals", f"{s['residual_morans_i']['I']:.3f}",
+                          f"p = {s['residual_morans_i']['p_value']:.3f}; near 0 = little spatial pattern left",
+                          "accent"))
+        U.cards(items)
     figs = [("figures/model_comparison_rmse.png", "Default vs tuned parameters"),
             ("figures/observed_vs_predicted.png", "Observed vs predicted (out-of-fold)"),
             ("figures/spatial_cv_folds.png", "Spatial CV folds"), ("figures/residual_map.png", "Residual map"),
