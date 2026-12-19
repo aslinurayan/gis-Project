@@ -20,39 +20,33 @@ MARKER_EDGE = "#ffffff"
 _LL_TO_MERC = Transformer.from_crs(C.CRS_GEOGRAPHIC, "EPSG:3857", always_xy=True)
 _MERC_TO_LL = Transformer.from_crs("EPSG:3857", C.CRS_GEOGRAPHIC, always_xy=True)
 
+_ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+_ESRI_ATTR = "Tiles &copy; Esri &mdash; "
+
+# Background maps that need no API key (checked against the xyzservices provider list,
+# where CARTO basemaps are now marked as needing a key). Name -> (url, attribution, max zoom).
 BASEMAPS = {
     "None (works offline)": None,
-    "Soft colours (CartoDB Voyager)": "CartoDB voyager",
-    "Light grey (CartoDB Positron)": "CartoDB positron",
-    "OpenStreetMap": "OpenStreetMap",
-    "Satellite (Esri)": "Esri.WorldImagery",
+    "Light grey (Esri)": (_ESRI.format("Canvas/World_Light_Gray_Base"),
+                          _ESRI_ATTR + "Esri, HERE, Garmin, &copy; OpenStreetMap contributors", 16),
+    "OpenStreetMap": ("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', 19),
+    "Topographic (Esri)": (_ESRI.format("World_Topo_Map"),
+                           _ESRI_ATTR + "Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors", 19),
+    "Satellite (Esri)": (_ESRI.format("World_Imagery"),
+                         _ESRI_ATTR + "Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, "
+                                      "IGP, UPR-EGP, and the GIS User Community", 19),
 }
-DEFAULT_BASEMAP = 1  # Soft colours
-
-# Direct tile URLs: a name lookup can resolve to a provider that needs an API key.
-_CARTO = {"CartoDB voyager": ("rastertiles/voyager", "Soft colours"),
-          "CartoDB positron": ("light_all", "Light grey")}
+DEFAULT_BASEMAP = 1  # Light grey: the coloured layers and dots stand out best on it
 
 
 def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.Map:
-    tiles = BASEMAPS.get(basemap, basemap)
-    if tiles == "Esri.WorldImagery":
-        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
-        folium.TileLayer(
-            tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri World Imagery", name="Satellite").add_to(m)
-    elif tiles in _CARTO:
-        path, name = _CARTO[tiles]
-        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
-        folium.TileLayer(
-            tiles=f"https://{{s}}.basemaps.cartocdn.com/{path}/{{z}}/{{x}}/{{y}}{{r}}.png",
-            attr="&copy; OpenStreetMap contributors &copy; CARTO", name=name,
-            subdomains="abcd", max_zoom=20).add_to(m)
-    elif tiles is None:
-        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
-    else:
-        m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
-        folium.TileLayer(tiles, name="OpenStreetMap").add_to(m)
+    m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
+    spec = BASEMAPS.get(basemap)
+    if spec is not None:
+        url, attr, max_zoom = spec
+        folium.TileLayer(tiles=url, attr=attr, name=basemap.split(" (")[0], max_zoom=19,
+                         max_native_zoom=max_zoom).add_to(m)
     if boundary is not None:
         gj = boundary.to_crs(C.CRS_GEOGRAPHIC).__geo_interface__
         folium.GeoJson(gj, name="Study area (outline)", style_function=lambda f: BOUNDARY_HALO,
