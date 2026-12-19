@@ -5,5 +5,20 @@ headless = true
 [browser]
 gatherUsageStats = false
 
+# "Lake and steppe" palette of this app: the deep green-blue of Lake Mogan and
+# the warm wheat colour of the Gölbaşı steppe, on a soft paper background.
 [theme]
-primaryColor = "#2f6f9f"
+base = "light"
+primaryColor = "#11635c"
+backgroundColor = "#f7f6f2"
+secondaryBackgroundColor = "#e9efec"
+textColor = "#1d2b2a"
+linkColor = "#0b5a8a"
+font = "sans-serif"
+baseRadius = "0.6rem"
+borderColor = "#d3ddd8"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#e4ece8"
+secondaryBackgroundColor = "#f7f6f2"

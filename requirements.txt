@@ -1,6 +1,6 @@
 # Runtime requirements of the web application (installed by Streamlit
 # Community Cloud / Hugging Face Spaces). Tested with the versions in brackets.
-streamlit>=1.40          # 1.68
+streamlit>=1.46          # 1.68 (theme.sidebar needs 1.46)
 streamlit-folium>=0.22   # 0.28
 folium>=0.17             # 1.0
 branca>=0.7
