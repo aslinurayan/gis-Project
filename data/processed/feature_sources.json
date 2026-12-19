@@ -6,7 +6,7 @@
       "group": "Ad detail",
       "unit": "m²",
       "source": "Listing page (sahibinden.com / hepsiemlak.com), collected manually",
-      "date": "Listings published 2026-11 to 2026-12, collected 2026-12-18/19",
+      "date": "Listings published 2026-09 to 2026-12, collected 2026-12-18/19",
       "resolution": "Parcel",
       "description": "Parcel (or share) area written in the listing"
     },
@@ -197,8 +197,8 @@
     "viirs_radiance": {
       "group": "Remote sensing (GEE)",
       "unit": "nW/cm²/sr",
-      "source": "VIIRS DNB monthly (NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG), median 2025",
-      "date": "2025",
+      "source": "VIIRS DNB monthly (NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG), median 2024-01 to 2026-11",
+      "date": "2024-2026",
       "resolution": "~460 m native, resampled to 30 m",
       "description": "Night-time light radiance (urban activity)"
     },
