@@ -1,0 +1,105 @@
+{
+  "generated": "2026-12-19",
+  "study_area": "PROVISIONAL study area: convex hull of the listings + 2 km. Replace it by running the GEE script and re-running src.build_features.",
+  "features": {
+    "area_m2": {
+      "group": "Ad detail",
+      "unit": "m²",
+      "source": "Listing page (sahibinden.com / hepsiemlak.com), collected manually",
+      "date": "Listings published 2026-11 to 2026-12, collected 2026-12-18/19",
+      "resolution": "Parcel",
+      "description": "Parcel (or share) area written in the listing"
+    },
+    "kaks": {
+      "group": "Ad detail",
+      "unit": "ratio",
+      "source": "Listing page, collected manually",
+      "date": "as above",
+      "resolution": "Parcel",
+      "description": "KAKS / emsal (floor area ratio); missing for most agricultural land (-1 in the model)"
+    },
+    "gabari": {
+      "group": "Ad detail",
+      "unit": "m",
+      "source": "Listing page, collected manually",
+      "date": "as above",
+      "resolution": "Parcel",
+      "description": "Maximum building height; missing values are -1 in the model"
+    },
+    "zoning": {
+      "group": "Ad detail",
+      "unit": "category",
+      "source": "Listing page (İmar Durumu), collected manually",
+      "date": "as above",
+      "resolution": "Parcel",
+      "description": "Zoning class, Turkish values mapped to 9 English classes (one-hot encoded)"
+    },
+    "title_deed": {
+      "group": "Ad detail",
+      "unit": "category",
+      "source": "Listing page (Tapu Durumu), collected manually",
+      "date": "as above",
+      "resolution": "Parcel",
+      "description": "Title-deed type: separate parcel, shared title (incl. cooperative), allocation, possession, other"
+    },
+    "from_whom": {
+      "group": "Ad detail",
+      "unit": "category",
+      "source": "Listing page (Kimden), collected manually",
+      "date": "as above",
+      "resolution": "Parcel",
+      "description": "Seller type: owner or real-estate office etc."
+    },
+    "dist_kizilay_m": {
+      "group": "Accessibility",
+      "unit": "m",
+      "source": "Point coordinate of Kızılay Square, Ankara city centre (39.9208 N, 32.8544 E)",
+      "date": "2026-12-19",
+      "resolution": "Exact (computed in EPSG:32636)",
+      "description": "Distance to Ankara city centre"
+    },
+    "dist_golbasi_center_m": {
+      "group": "Accessibility",
+      "unit": "m",
+      "source": "Point coordinate of Gölbaşı town centre (39.7953 N, 32.8028 E)",
+      "date": "2026-12-19",
+      "resolution": "Exact (computed in EPSG:32636)",
+      "description": "Distance to the district centre"
+    },
+    "dist_mogan_m": {
+      "group": "Accessibility",
+      "unit": "m",
+      "source": "Point coordinate of Lake Mogan (39.7667 N, 32.8000 E)",
+      "date": "2026-12-19",
+      "resolution": "Vector, distance in EPSG:32636",
+      "description": "Distance to Lake Mogan"
+    },
+    "dist_eymir_m": {
+      "group": "Accessibility",
+      "unit": "m",
+      "source": "Point coordinate of Lake Eymir (39.8242 N, 32.8289 E)",
+      "date": "2026-12-19",
+      "resolution": "Vector, distance in EPSG:32636",
+      "description": "Distance to Lake Eymir"
+    }
+  },
+  "not_available_yet": [
+    "dist_main_road_m",
+    "dist_secondary_road_m",
+    "dist_school_m",
+    "dist_hospital_m",
+    "dist_park_m",
+    "dist_transit_m",
+    "dist_shop_m",
+    "dist_residential_m",
+    "dist_industrial_m",
+    "ndvi",
+    "ndbi",
+    "mndwi",
+    "elevation_m",
+    "slope_deg",
+    "viirs_radiance",
+    "builtup_share",
+    "dist_water_m"
+  ]
+}
