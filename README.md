@@ -22,6 +22,30 @@ The land listings ("Satılık Arsa") were collected by hand by the group.
 
 ---
 
+## Data and current results
+
+* **Listings:** 343 "Satılık Arsa" listings in Gölbaşı collected by hand from
+  sahibinden.com and hepsiemlak.com (December 2026), after removing
+  duplicates, rentals, listings without a location and clear entry errors.
+  Listing numbers, URLs and seller details are kept private.
+* **Features:** 6 ad-detail features and 4 reference distances (Kızılay,
+  Gölbaşı centre, Lake Mogan, Lake Eymir) are always computed; after the
+  Earth Engine and OpenStreetMap steps the pipeline adds 9 OpenStreetMap
+  distances and 8 Earth Engine features (Sentinel-2 NDVI/NDBI/MNDWI, SRTM
+  elevation and slope, VIIRS night lights, WorldCover built-up share,
+  distance to water), 27 in total. See
+  [data/processed/data_dictionary.md](data/processed/data_dictionary.md)
+  for the features in the current build and the source, date and resolution
+  of each one.
+* **Spatial autocorrelation:** Global Moran's I of log unit price = 0.675
+  (k = 8, pseudo p = 0.001): prices are strongly clustered. LISA finds
+  High-High clusters in the north (Hacılar, İncek, Karşıyaka, Kızılcaşar) and
+  Low-Low clusters in the rural south (Mahmatlı, Bezirhane, Karagedik,
+  Velihimmetli). See
+  [outputs/spatial_autocorrelation/](outputs/spatial_autocorrelation/).
+* **Models:** see [outputs/model_comparison.md](outputs/model_comparison.md)
+  and [outputs/training_summary.json](outputs/training_summary.json).
+
 ## What the system does
 
 1. Trains at least three machine learning regressors (Random Forest, Extra
@@ -65,8 +89,14 @@ app/
   streamlit_app.py     web GIS application (entry point)
   common.py            cached data/model loading shared by the pages
   maps.py              Folium map helpers (grid overlays, legends, listings)
+scripts/gee/
+  golbasi_features.js  Google Earth Engine script (study area, Sentinel-2 RGB, 8 feature bands)
 src/
   config.py            names, paths, column names, model settings (edit here)
+  fetch_osm.py         downloads the OpenStreetMap layers (run once, needs internet)
+  build_features.py    listings + GEE + OSM -> dataset files and the 30 m feature grid
+  spatial_autocorrelation.py  Global Moran's I and LISA
+  run_all.py           runs the whole analysis in order
   data_io.py           loading, Turkish/English column mapping, validation
   spatial_cv.py        spatial block folds and test-block split
   models.py            estimators, search spaces, log target, metrics
@@ -79,7 +109,9 @@ src/
   check_public_data.py guard against publishing private listing columns
   make_synthetic_sample.py  synthetic test data (NOT real)
 data/
-  processed/           Ahmet's dataset files go here (see docs/data_contract.md)
+  processed/           dataset files: regression_dataset.csv, value_points (.gpkg/.geojson/.shp),
+                       features_grid.tif, study_area.geojson, data_dictionary.md
+  external/            GEE and OSM downloads (git-ignored, re-exportable)
   templates/           listing template for manual data collection
   sample_synthetic/    generated synthetic test data (git-ignored)
   raw/                 private raw listings with URLs (git-ignored, never published)
@@ -96,6 +128,16 @@ tests/                 automated tests (pytest)
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
+
+# 0. Data preparation (once): run scripts/gee/golbasi_features.js in the Earth
+#    Engine Code Editor (docs/gee_instructions.md), copy its files to data/external/,
+#    put the merged listings in data/raw/listings_merged.csv, then:
+python -m src.fetch_osm               # OpenStreetMap layers -> data/external/osm/
+python -m src.build_features          # dataset files + 30 m feature grid
+python -m src.spatial_autocorrelation # Global Moran's I and LISA
+
+# Steps 0 (after the downloads) to 3 in one command:
+python -m src.run_all
 
 # 1. Train, tune and compare the models (spatial block CV)
 python -m src.train_models            # full search, 20 trials per model
@@ -127,12 +169,11 @@ Set `DATA_MODE = "real"` in `src/config.py` to turn the fallback off.
 
 ### Steps to produce the final results
 
-1. Ahmet puts `regression_dataset.csv`, `value_points.gpkg`,
-   `data_dictionary.md`, `features_grid.parquet` and (optionally)
-   `study_area.geojson` and `mahalleler.geojson` in `data/processed/`.
-2. Run `python -m src.check_public_data` and fix anything it reports.
-3. Run steps 1 to 3 above (full training, not `--quick`).
-4. Commit `models/` and `outputs/` so the hosted app starts with the real model.
+1. Run the GEE script and `python -m src.fetch_osm` (step 0 above).
+2. Run `python -m src.run_all` (full training, not `--quick`).
+3. Run `python -m src.check_public_data` and fix anything it reports.
+4. Commit `data/processed/`, `models/` and `outputs/` so the hosted app starts
+   with the real model.
 
 ---
 
