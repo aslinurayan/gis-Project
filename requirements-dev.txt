@@ -6,3 +6,5 @@ libpysal>=4.10
 pytest>=8
 jupyter
 osmnx>=2.0             # 2.2, only for src.fetch_osm (downloads OpenStreetMap layers)
+# Earth Engine export for the data pipeline (src/pipeline)
+earthengine-api>=1.0
