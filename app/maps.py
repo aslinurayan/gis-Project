@@ -27,17 +27,17 @@ _ESRI_ATTR = "Tiles &copy; Esri &mdash; "
 # where CARTO basemaps are now marked as needing a key). Name -> (url, attribution, max zoom).
 BASEMAPS = {
     "None (works offline)": None,
-    "Light grey (Esri)": (_ESRI.format("Canvas/World_Light_Gray_Base"),
-                          _ESRI_ATTR + "Esri, HERE, Garmin, &copy; OpenStreetMap contributors", 16),
     "OpenStreetMap": ("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', 19),
+    "Light grey (Esri)": (_ESRI.format("Canvas/World_Light_Gray_Base"),
+                          _ESRI_ATTR + "Esri, HERE, Garmin, &copy; OpenStreetMap contributors", 16),
     "Topographic (Esri)": (_ESRI.format("World_Topo_Map"),
                            _ESRI_ATTR + "Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors", 19),
     "Satellite (Esri)": (_ESRI.format("World_Imagery"),
                          _ESRI_ATTR + "Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, "
                                       "IGP, UPR-EGP, and the GIS User Community", 19),
 }
-DEFAULT_BASEMAP = 1  # Light grey: the coloured layers and dots stand out best on it
+DEFAULT_BASEMAP = 1  # OpenStreetMap: shows Ankara, the roads and the place names around the parcels
 
 
 def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.Map:
