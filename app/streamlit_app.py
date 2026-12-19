@@ -345,7 +345,8 @@ def page_fair_price(basemap):
             f"the model's estimate for this parcel ({S.fmt_tl(pred_total)}). It {verdict}.")
     near = lp.assign(dist_m=np.hypot((lp[C.COL_LON] - lon) * np.cos(np.radians(lat)), lp[C.COL_LAT] - lat) * 111_320)
     near = near[near["dist_m"] > 1].nsmallest(5, "dist_m")
-    st.markdown("**Comparable listings nearby** (the five closest listings, to compare prices)")
+    U.section("Comparable listings nearby")
+    st.caption("The five closest listings, to compare prices.")
     st.dataframe(near[["dist_m", "zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "predicted_tl_m2", "value_class"]]
                  .round(0).rename(columns=DISPLAY), width="stretch", hide_index=True)
 
@@ -470,7 +471,7 @@ def page_scenarios(basemap):
                  f"'Map & valuation' page to change it).")
         parcel = parcel_inputs("scen")
         base = S.predict_point(pt[0], pt[1], parcel)["unit_tl_m2"]
-        st.markdown("**The change to test**")
+        U.section("The change to test")
         new_kaks = st.slider("New KAKS (emsal)", 0.05, 3.0, 0.6 if parcel["kaks"] < 0 else min(parcel["kaks"] + 0.3, 3.0), 0.05,
                              help=GLOSSARY["KAKS (emsal)"])
         new_zoning = st.selectbox("New zoning", C.CATEGORICAL_FEATURES["zoning"],
@@ -485,7 +486,8 @@ def page_scenarios(basemap):
         explain(f"With KAKS <b>{new_kaks:.2f}</b> and <b>{new_zoning.lower()}</b> zoning, this parcel would be worth "
                 f"<b>{after:,.0f} TL/m²</b> instead of {base:,.0f} TL/m² ({chg:+.1f} %), a change of "
                 f"<b>{S.fmt_tl((after - base) * parcel[C.COL_AREA])}</b> for the whole parcel.")
-        st.markdown("**Value at every KAKS level** (same location and zoning)")
+        U.section("Value at every KAKS level")
+        st.caption("Same location and zoning.")
         ks = np.round(np.arange(0.05, 2.05, 0.05), 2)
         rows = [{"KAKS": k, "TL/m²": S.predict_point(pt[0], pt[1], {**parcel, "kaks": float(k), "zoning": new_zoning})["unit_tl_m2"]}
                 for k in ks]
@@ -553,7 +555,8 @@ def page_index(basemap):
     M.add_legend(m, "Price index", M.INDEX_LEGEND)
     st_folium(m, height=560, use_container_width=True, key="map_index", returned_objects=[])
     share = index_class(idx).value_counts(normalize=True).reindex(INDEX_LABELS) * 100
-    st.markdown("**How much of Gölbaşı falls in each price class** (share of the 30 m cells, %)")
+    U.section("How much of Gölbaşı falls in each price class")
+    st.caption("Share of the 30 m cells, in %.")
     st.bar_chart(share.rename("Share of the study area (%)"))
     explain(f"{share.iloc[-1]:.0f} % of the district is more than 60 % above the typical location (index over "
             f"160) and {share.iloc[0]:.0f} % is more than 30 % below it (index under 70).")
@@ -682,7 +685,7 @@ def page_upload(basemap):
         if rep:
             st.success(f"New model version **{rep['new_version']}** ({rep['trained_at']}) replaces "
                        f"{rep['previous_version']}. Listings: {rep['n_before']} → {rep['n_after']}.")
-            st.markdown("**Model accuracy before and after the update**")
+            U.section("Model accuracy before and after the update")
             st.dataframe(before_after_table(rep), width="stretch", hide_index=True)
             c1, c2 = st.columns(2)
             c1.metric("Study-area median before", f"{rep['median_before']:,.0f} TL/m²")
@@ -694,12 +697,12 @@ def page_upload(basemap):
             vmin, vmax = np.percentile(old_pred, 2), np.percentile(old_pred, 98)
             for col, vals, title, key in ((mc1, old_pred, "Before", "m_before"), (mc2, new_pred, "After", "m_after")):
                 with col:
-                    st.markdown(f"**{title}**")
+                    U.section(title)
                     mm = M.base_map(map_center(), 11, basemap, S.boundary())
                     rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], vals, vmin=vmin, vmax=vmax)
                     M.add_overlay(mm, rgba, bnd, title)
                     st_folium(mm, height=360, use_container_width=True, key=key, returned_objects=[])
-        st.markdown("**Model versions**")
+        U.section("Model versions")
         reg = pd.DataFrame(registry.list_versions())
         if len(reg):
             reg["spatial CV R²"] = reg["metrics"].map(lambda m: round(m.get("spatial_cv", {}).get("R2", np.nan), 3))
@@ -724,7 +727,8 @@ def page_performance(_basemap):
     b = S.bundle()
     st.markdown(f"**Active model:** {b.label} {b.version} · parameters: `{b.params or 'defaults'}`")
     if (out / "model_comparison.csv").exists():
-        st.markdown("**Comparison of the models** (spatial block cross-validation, TL/m²; test = held-out spatial blocks)")
+        U.section("Comparison of the models")
+        st.caption("Spatial block cross-validation, TL/m²; Test = held-out spatial blocks.")
         st.dataframe(pd.read_csv(out / "model_comparison.csv").drop(columns="key").round(3),
                      width="stretch", hide_index=True)
         st.caption("CV = spatial cross-validation (tested on unseen 2 km blocks); Test = a separate set of "
@@ -758,7 +762,7 @@ def page_performance(_basemap):
             cols[k % 2].image(str(out / p), caption=cap, width="stretch")
     dep = sorted((out / "shap").glob("shap_dependence_*.png")) if (out / "shap").exists() else []
     if dep:
-        st.markdown("**SHAP dependence plots (top features)**")
+        U.section("SHAP dependence plots (top features)")
         cols = st.columns(len(dep[:4]))
         for c, p in zip(cols, dep[:4]):
             c.image(str(p), width="stretch")
@@ -779,29 +783,37 @@ def page_downloads(_basemap):
     cols = [C.COL_LAT, C.COL_LON, "zoning", C.COL_AREA, C.COL_PRICE, C.COL_TARGET, "kaks", "gabari", "title_deed",
             C.COL_DATE, "predicted_tl_m2", "predicted_total_tl", "ratio_ask_to_pred", "value_class", "price_index"]
     pub = lp[[c for c in cols if c in lp.columns]]
-    st.download_button("Listings with predictions (CSV)", pub.to_csv(index=False), f"listing_valuation_{stamp}.csv")
     import geopandas as gpd
     gj = gpd.GeoDataFrame(pub.drop(columns=[C.COL_LAT, C.COL_LON]),
                           geometry=gpd.points_from_xy(pub[C.COL_LON], pub[C.COL_LAT]), crs=C.CRS_GEOGRAPHIC)
-    st.download_button("Listings with predictions (GeoJSON)", gj.to_json(), f"listing_valuation_{stamp}.geojson")
     gp = pd.DataFrame({C.COL_GRID_ID: g[C.COL_GRID_ID], C.COL_LON: g[C.COL_LON].round(6), C.COL_LAT: g[C.COL_LAT].round(6),
                        "predicted_tl_m2": pred.round(1), "price_index": idx.round(2)})
-    st.download_button("Value map and price index, all grid cells (CSV)", gp.to_csv(index=False),
-                       f"value_grid_{stamp}.csv")
-    if st.button("Prepare GeoTIFF files"):
-        from src.value_map import rasterize_points, write_geotiff
-        tmp = C.OUTPUTS_DIR / "downloads"; tmp.mkdir(parents=True, exist_ok=True)
-        for name, vals, desc in (("value_map_tl_m2", pred, "predicted unit value (TL/m2)"),
-                                 ("price_index", idx, "price index (median = 100)")):
-            arr, tr = rasterize_points(g[C.COL_X].to_numpy(), g[C.COL_Y].to_numpy(), vals, C.GRID_RESOLUTION_M)
-            write_geotiff(tmp / f"{name}_{stamp}.tif", arr, tr, description=desc)
-        st.session_state["tifs"] = [tmp / f"value_map_tl_m2_{stamp}.tif", tmp / f"price_index_{stamp}.tif"]
-    for p in st.session_state.get("tifs", []):
-        if Path(p).exists():
-            st.download_button(f"Download {Path(p).name}", Path(p).read_bytes(), Path(p).name, "image/tiff")
-    if (C.OUTPUTS_DIR / "model_comparison.csv").exists():
-        st.download_button("Model comparison table (CSV)", (C.OUTPUTS_DIR / "model_comparison.csv").read_bytes(),
-                           "model_comparison.csv")
+    left, right = st.columns(2)
+    with left.container(border=True):
+        U.section("Tables (open in Excel)")
+        st.download_button("Listings with predictions (CSV)", pub.to_csv(index=False), f"listing_valuation_{stamp}.csv",
+                           width="stretch")
+        st.download_button("Value map and price index, all grid cells (CSV)", gp.to_csv(index=False),
+                           f"value_grid_{stamp}.csv", width="stretch")
+        if (C.OUTPUTS_DIR / "model_comparison.csv").exists():
+            st.download_button("Model comparison table (CSV)", (C.OUTPUTS_DIR / "model_comparison.csv").read_bytes(),
+                               "model_comparison.csv", width="stretch")
+    with right.container(border=True):
+        U.section("GIS files (open in QGIS or ArcGIS)")
+        st.download_button("Listings with predictions (GeoJSON)", gj.to_json(), f"listing_valuation_{stamp}.geojson",
+                           width="stretch")
+        if st.button("Prepare GeoTIFF files", width="stretch"):
+            from src.value_map import rasterize_points, write_geotiff
+            tmp = C.OUTPUTS_DIR / "downloads"; tmp.mkdir(parents=True, exist_ok=True)
+            for name, vals, desc in (("value_map_tl_m2", pred, "predicted unit value (TL/m2)"),
+                                     ("price_index", idx, "price index (median = 100)")):
+                arr, tr = rasterize_points(g[C.COL_X].to_numpy(), g[C.COL_Y].to_numpy(), vals, C.GRID_RESOLUTION_M)
+                write_geotiff(tmp / f"{name}_{stamp}.tif", arr, tr, description=desc)
+            st.session_state["tifs"] = [tmp / f"value_map_tl_m2_{stamp}.tif", tmp / f"price_index_{stamp}.tif"]
+        for p in st.session_state.get("tifs", []):
+            if Path(p).exists():
+                st.download_button(f"Download {Path(p).name}", Path(p).read_bytes(), Path(p).name, "image/tiff",
+                                   width="stretch")
     st.caption("Downloads contain only coordinates, parcel attributes, prices and predictions. Listing numbers, "
                "URLs and seller information are never stored in the application.")
 
@@ -837,7 +849,7 @@ sidebar and the system still works.
 
 **Disclaimer**: {C.DISCLAIMER}
 """)
-    st.markdown("**Glossary**")
+    U.section("Glossary")
     st.markdown("\n".join(f"- **{term}:** {text}" for term, text in GLOSSARY.items()))
 
 
