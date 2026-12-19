@@ -834,6 +834,8 @@ sidebar and the system still works.
 
 **Disclaimer**: {C.DISCLAIMER}
 """)
+    st.markdown("**Glossary**")
+    st.markdown("\n".join(f"- **{term}:** {text}" for term, text in GLOSSARY.items()))
 
 
 ROUTES = {
