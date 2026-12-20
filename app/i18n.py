@@ -43,6 +43,13 @@ def t(text: str, **values) -> str:
     return s.format(**values) if values else s
 
 
+def upper(text: str) -> str:
+    """Capital letters, with the Turkish dotted İ in Turkish ("Adil" -> "ADİL")."""
+    if is_tr():
+        text = text.replace("i", "İ").replace("ı", "I")
+    return text.upper()
+
+
 def num(value: float, decimals: int = 0, sign: bool = False) -> str:
     """A number with thousands separators in the style of the current language."""
     s = f"{value:{'+' if sign else ''},.{decimals}f}"
