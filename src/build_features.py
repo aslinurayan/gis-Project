@@ -14,7 +14,8 @@ data dictionary as "not available yet". Re-run it after adding the GEE and
 OSM files and then re-train the models.
 
 Outputs (data/processed/):
-    regression_dataset.csv        one row per listing: label, ad details, spatial features
+    regression_dataset.csv        one row per listing: label, ad details, lat/lon, x/y, spatial features
+    value_points.csv              the same table (the points as CSV)
     value_points.gpkg / .geojson  the same as points (EPSG:4326), layer "value_points"
     value_points_shp/             the same as an ESRI Shapefile (short field names)
     features_grid.tif             multi-band GeoTIFF, one 30 m cell per pixel, same spatial features
@@ -326,12 +327,16 @@ def _shp_name(col: str) -> str:
 
 def write_points(df: pd.DataFrame, feature_cols: list[str]):
     cols = [c for c in ["point_id", "source", "neighbourhood", "listing_date", "date_collected",
-                        C.COL_LAT, C.COL_LON, C.COL_PRICE, C.COL_AREA, C.COL_TARGET, "zoning", "zoning_tr",
+                        C.COL_LAT, C.COL_LON, C.COL_X, C.COL_Y, C.COL_PRICE, C.COL_AREA, C.COL_TARGET, "zoning", "zoning_tr",
                         "kaks", "gabari", "title_deed", "from_whom"] if c in df.columns]
     table = df[cols + feature_cols].copy()
+    for c in (C.COL_X, C.COL_Y):
+        if c in table.columns:
+            table[c] = table[c].astype(float).round(2)  # metres, EPSG:32636 (UTM zone 36N)
     for c in feature_cols:
         table[c] = table[c].astype(float).round(4 if table[c].abs().max() < 10 else 1)
     table.to_csv(C.REGRESSION_DATASET, index=False, encoding="utf-8")
+    table.to_csv(C.VALUE_POINTS_CSV, index=False, encoding="utf-8")  # the points as a plain table
     gdf = gpd.GeoDataFrame(table, geometry=gpd.points_from_xy(table[C.COL_LON], table[C.COL_LAT]),
                            crs=C.CRS_GEOGRAPHIC)
     gdf.to_file(C.VALUE_POINTS_GPKG, layer="value_points", driver="GPKG")
@@ -422,7 +427,9 @@ def write_dictionary(feature_cols, notes, study_note, n_points, n_cells, missing
         "| `source` | Listing website (sahibinden or hepsiemlak) |",
         "| `neighbourhood` | Mahalle written in the listing |",
         "| `listing_date`, `date_collected` | Publication date of the listing and date it was recorded |",
-        "| `lat`, `lon` | Parcel location (WGS 84) as shown on the listing map |",
+        "| `lat`, `lon` | Parcel location (WGS 84, EPSG:4326, decimal degrees) as shown on the listing map |",
+        "| `x`, `y` | The same location projected to WGS 84 / UTM zone 36N (EPSG:32636), in metres "
+        "(easting, northing) |",
         "| `zoning_tr` | Original Turkish zoning value before mapping to `zoning` |",
         "",
         "## Features",
@@ -480,7 +487,7 @@ def build():
     write_dictionary(feature_cols, notes, study_note, len(table), n_cells, missing)
     print(f"Features: {n_features} ({6} ad details + {len(feature_cols)} spatial). "
           f"Not available yet: {', '.join(missing) or 'none'}")
-    print(f"Wrote {C.REGRESSION_DATASET.name}, value_points (.gpkg, .geojson, .shp), "
+    print(f"Wrote {C.REGRESSION_DATASET.name}, value_points (.csv, .gpkg, .geojson, .shp), "
           f"{C.FEATURES_GRID_CANDIDATES[0].name} ({C.FEATURES_GRID_CANDIDATES[0].stat().st_size / 1e6:.1f} MB), "
           f"{C.DATA_DICTIONARY.name}")
 
