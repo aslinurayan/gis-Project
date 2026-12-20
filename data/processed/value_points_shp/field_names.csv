@@ -6,6 +6,8 @@ listing_date,list_date
 date_collected,coll_date
 lat,lat
 lon,lon
+x,x
+y,y
 price_tl,price_tl
 area_m2,area_m2
 unit_tl_m2,unit_tl_m2
