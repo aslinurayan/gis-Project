@@ -35,3 +35,6 @@ outputs/value_map/grid_predictions.parquet
 
 # Buffered copy of the Earth Engine stack (rebuilt by src.pipeline.raster_features)
 data/layers/gee/*_buffer*m.tif
+
+# OSM download cache (osmnx), not part of the project
+cache/
