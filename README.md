@@ -103,6 +103,10 @@ The land listings ("Satılık Arsa") were collected by hand by the group.
 Every page shows the project title, the study area, the group members with
 their student numbers, the supervisor, the disclaimer and the model version.
 
+The whole interface is available in **English and Turkish**: the English /
+Türkçe switch at the top of the sidebar changes all page texts, labels, help
+texts, messages, tables, map legends and pop-ups (English is the default).
+
 ---
 
 ## Repository structure
@@ -116,6 +120,7 @@ app/
   streamlit_app.py     web GIS application (entry point)
   common.py            cached data/model loading shared by the pages
   maps.py              Folium map helpers (grid overlays, legends, listings)
+  i18n.py, i18n_tr.py  English / Turkish switch and the Turkish texts
 scripts/gee/
   golbasi_features.js  Google Earth Engine script (study area, Sentinel-2 RGB, 8 feature bands)
 src/
