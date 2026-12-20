@@ -474,8 +474,6 @@ def page_search(basemap):
 def page_scenarios(basemap):
     page_intro(
         t("Scenarios: what if?"),
-<<<<<<< HEAD
-<<<<<<< HEAD
         t("See how land values would change if something new were built nearby, or if the building rights "
           "(KAKS / emsal) or the zoning changed."),
         [t("Pick one of the three tabs below."),
@@ -483,24 +481,6 @@ def page_scenarios(basemap):
          t("Compare the value today with the value after the change.")])
     tab1, tab2, tab3 = st.tabs([t("New facility nearby"), t("One parcel: KAKS or zoning"),
                                 t("Whole district: KAKS")])
-=======
-        t("Shows how land values would change if something new were built nearby, or if the building rights "
-          "(KAKS / emsal) or the zoning of a parcel changed. The model re-calculates the value with the change."),
-        [t("Pick one of the three tabs below."),
-         t("Make the change (place a new facility, or set a new KAKS or zoning)."),
-         t("Compare 'Current' (today) with 'Scenario' (after the change).")])
-    tab1, tab2, tab3 = st.tabs([t("New facility (metro, park, ...)"), t("Change emsal / zoning of a parcel"),
-                                t("Change emsal for the whole area")])
->>>>>>> feature/language-switch
-=======
-        t("See how land values would change if something new were built nearby, or if the building rights "
-          "(KAKS / emsal) or the zoning changed."),
-        [t("Pick one of the three tabs below."),
-         t("Make the change."),
-         t("Compare the value today with the value after the change.")])
-    tab1, tab2, tab3 = st.tabs([t("New facility nearby"), t("One parcel: KAKS or zoning"),
-                                t("Whole district: KAKS")])
->>>>>>> ui/clearer-scenario-texts
     g = S.grid(); b = S.bundle(); pred, idx, med = S.grid_prediction()
     note = t("The model learned from listing prices. A change here shows a pattern in those prices, "
              "not a proven cause.")
@@ -510,28 +490,11 @@ def page_scenarios(basemap):
         if not cols:
             st.warning(t("The feature grid has no distance columns that the scenario tool can change."))
         else:
-<<<<<<< HEAD
-<<<<<<< HEAD
             st.markdown(t("Choose a facility, **click the map** where it would be built, then press **Run scenario**. "
                           "Green = land becomes more valuable, red = less valuable."))
             kind = st.selectbox(t("Facility type"), list(cols), format_func=t,
                                 help=t("Places that would now be closer to this kind of facility are valued again. "
                                        "Places that already have one closer do not change."))
-=======
-            st.markdown(t("Imagine a new metro station, park, school, hospital or main road. Pick its type, **click "
-                          "on the map where it would be built**, then press **Run scenario**. The map then shows how "
-                          "the value of nearby land would change: green = value goes up, red = value goes down."))
-            kind = st.selectbox(t("Facility type"), list(cols), format_func=t,
-                                help=t("The model recalculates the distance from every nearby cell to the nearest "
-                                       "facility of this type and predicts the value again."))
->>>>>>> feature/language-switch
-=======
-            st.markdown(t("Choose a facility, **click the map** where it would be built, then press **Run scenario**. "
-                          "Green = land becomes more valuable, red = less valuable."))
-            kind = st.selectbox(t("Facility type"), list(cols), format_func=t,
-                                help=t("Places that would now be closer to this kind of facility are valued again. "
-                                       "Places that already have one closer do not change."))
->>>>>>> ui/clearer-scenario-texts
             m = M.base_map(map_center(), 12, basemap, S.boundary())
             pt = st.session_state.get("scenario_point")
             if pt:
@@ -553,17 +516,8 @@ def page_scenarios(basemap):
                 g2 = with_new_facility(g, col, pt[0], pt[1])
                 changed = np.flatnonzero(g2[col].to_numpy() < g[col].to_numpy() - 1e-6)
                 if len(changed) == 0:
-<<<<<<< HEAD
-<<<<<<< HEAD
                     st.info(t("There is already a {kind} closer to every place, so this new one changes nothing. "
                               "Try a place far from the existing ones.", kind=t(kind).lower()))
-=======
-                    st.info(t("The new facility is not closer than the existing ones to any cell."))
->>>>>>> feature/language-switch
-=======
-                    st.info(t("There is already a {kind} closer to every place, so this new one changes nothing. "
-                              "Try a place far from the existing ones.", kind=t(kind).lower()))
->>>>>>> ui/clearer-scenario-texts
                 else:
                     new = predict_grid(b, g2.iloc[changed])
                     chg = 100 * (new / pred[changed] - 1)
@@ -579,8 +533,6 @@ def page_scenarios(basemap):
                 dist = np.hypot(xs - x0, ys - y0)
                 ring1 = dist <= 1000
                 ring2 = (dist > 1000) & (dist <= 3000)
-<<<<<<< HEAD
-<<<<<<< HEAD
                 area_km2 = len(ch["pct"]) * C.GRID_RESOLUTION_M ** 2 / 1e6
                 biggest = float(ch["pct"][np.argmax(np.abs(ch["pct"]))])
                 c1, c2, c3, c4 = st.columns(4)
@@ -612,46 +564,6 @@ def page_scenarios(basemap):
         pt = st.session_state.get("last_point") or (map_center()[1], map_center()[0])
         st.write(t("Parcel location: {lat} N, {lon} E. To use another place, click it on the 'Map & valuation' "
                    "page.", lat=num(pt[1], 5), lon=num(pt[0], 5)))
-=======
-=======
-                area_km2 = len(ch["pct"]) * C.GRID_RESOLUTION_M ** 2 / 1e6
-                biggest = float(ch["pct"][np.argmax(np.abs(ch["pct"]))])
->>>>>>> ui/clearer-scenario-texts
-                c1, c2, c3, c4 = st.columns(4)
-                c1.metric(t("Area that changes"), f"{num(area_km2, 1)} km²",
-                          help=t("Places for which the new facility would be the closest one of its kind."))
-                c2.metric(t("Within 1 km"), pct(ch["pct"][ring1].mean(), 1, sign=True) if ring1.any() else "-",
-                          help=t("Average change in value of the land up to 1 km from the new facility."))
-                c3.metric(t("1 to 3 km away"), pct(ch["pct"][ring2].mean(), 1, sign=True) if ring2.any() else "-",
-                          help=t("Average change in value of the land 1 to 3 km from the new facility."))
-                c4.metric(t("Most affected spot"), pct(biggest, 1, sign=True),
-                          help=t("The biggest change at a single place on the map."))
-                near = ch["pct"][ring1]
-                if len(near):
-                    v = near.mean()
-                    if v > 0.5:
-                        explain(t("Land within 1 km of the new {kind} would be worth about <b>{chg} more</b> "
-                                  "on average.", kind=t(kind).lower(), chg=pct(abs(v), 0)))
-                    elif v < -0.5:
-                        explain(t("Land within 1 km of the new {kind} would be worth about <b>{chg} less</b> "
-                                  "on average.", kind=t(kind).lower(), chg=pct(abs(v), 0)))
-                    else:
-                        explain(t("Land within 1 km of the new {kind} would keep about the same value.",
-                                  kind=t(kind).lower()))
-                st.caption(note)
-
-    with tab2:
-        st.markdown(t("Change the **building rights (KAKS / emsal)** or the **zoning** of one parcel and see its new "
-                      "value. KAKS 0.30 on a 500 m² parcel allows 150 m² of floor area."))
-        pt = st.session_state.get("last_point") or (map_center()[1], map_center()[0])
-<<<<<<< HEAD
-        st.write(t("Parcel location: {lat} N, {lon} E (click a location on the 'Map & valuation' page to "
-                   "change it).", lat=num(pt[1], 5), lon=num(pt[0], 5)))
->>>>>>> feature/language-switch
-=======
-        st.write(t("Parcel location: {lat} N, {lon} E. To use another place, click it on the 'Map & valuation' "
-                   "page.", lat=num(pt[1], 5), lon=num(pt[0], 5)))
->>>>>>> ui/clearer-scenario-texts
         parcel = parcel_inputs("scen")
         base = S.predict_point(pt[0], pt[1], parcel)["unit_tl_m2"]
         U.section(t("The change to test"))
@@ -664,8 +576,6 @@ def page_scenarios(basemap):
         after = S.predict_point(pt[0], pt[1], {**parcel, "kaks": new_kaks, "zoning": new_zoning})["unit_tl_m2"]
         chg = (after / base - 1) * 100
         gain = (after - base) * parcel[C.COL_AREA]
-<<<<<<< HEAD
-<<<<<<< HEAD
         U.cards([(t("Value today"), f"{num(base)} TL/m²", t("with the details above"), "muted"),
                  (t("Value after the change"), f"{num(after)} TL/m²", pct(chg, 1, sign=True),
                   "good" if chg >= 0 else "bad"),
@@ -684,41 +594,11 @@ def page_scenarios(basemap):
                       "<b>{after} TL/m²</b>.", **values))
         U.section(t("Value at every KAKS level"))
         st.caption(t("Same place and zoning, only the KAKS changes."))
-=======
-        U.cards([(t("Current"), f"{num(base)} TL/m²", t("with today's parcel details"), "muted"),
-                 (t("Scenario"), f"{num(after)} TL/m²", t("{chg} after the change", chg=pct(chg, 1, sign=True)),
-=======
-        U.cards([(t("Value today"), f"{num(base)} TL/m²", t("with the details above"), "muted"),
-                 (t("Value after the change"), f"{num(after)} TL/m²", pct(chg, 1, sign=True),
->>>>>>> ui/clearer-scenario-texts
-                  "good" if chg >= 0 else "bad"),
-                 (t("Difference for the whole parcel"), tl(gain), t("{area} m²", area=num(parcel[C.COL_AREA])),
-                  "accent")])
-        values = dict(kaks=num(new_kaks, 2), zoning=t(new_zoning).lower(), after=num(after), base=num(base),
-                      gain=tl(abs(gain)))
-        if gain >= 0.5:
-            explain(t("With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value goes from {base} to "
-                      "<b>{after} TL/m²</b>. The whole parcel would be worth <b>{gain} more</b>.", **values))
-        elif gain <= -0.5:
-            explain(t("With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value goes from {base} to "
-                      "<b>{after} TL/m²</b>. The whole parcel would be worth <b>{gain} less</b>.", **values))
-        else:
-            explain(t("With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value stays at about "
-                      "<b>{after} TL/m²</b>.", **values))
-        U.section(t("Value at every KAKS level"))
-<<<<<<< HEAD
-        st.caption(t("Same location and zoning."))
->>>>>>> feature/language-switch
-=======
-        st.caption(t("Same place and zoning, only the KAKS changes."))
->>>>>>> ui/clearer-scenario-texts
         ks = np.round(np.arange(0.05, 2.05, 0.05), 2)
         rows = [{"KAKS": k, "TL/m²": S.predict_point(pt[0], pt[1], {**parcel, "kaks": float(k),
                                                                     "zoning": new_zoning})["unit_tl_m2"]}
                 for k in ks]
         st.line_chart(pd.DataFrame(rows).set_index("KAKS"))
-<<<<<<< HEAD
-<<<<<<< HEAD
         st.caption(t("Where the line is flat, the listings had no such KAKS, so the model cannot tell the "
                      "difference there.") + " " + note)
 
@@ -728,31 +608,10 @@ def page_scenarios(basemap):
         k = st.slider(t("KAKS everywhere"), 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05,
                       help=gloss("KAKS (emsal)"))
         if st.button(t("Show the change for the whole district")):
-=======
-        st.caption(t("Tree models are flat outside the range of the training data; values for KAKS levels "
-                     "that do not occur in the listings are not reliable."))
-=======
-        st.caption(t("Where the line is flat, the listings had no such KAKS, so the model cannot tell the "
-                     "difference there.") + " " + note)
->>>>>>> ui/clearer-scenario-texts
-
-    with tab3:
-        st.markdown(t("What if the plan allowed the same KAKS everywhere? Pick a KAKS and see how the whole value "
-                      "map would change."))
-        k = st.slider(t("KAKS everywhere"), 0.05, 2.0, float(C.REFERENCE_PARCEL["kaks"]), 0.05,
-                      help=gloss("KAKS (emsal)"))
-<<<<<<< HEAD
-        if st.button(t("Predict the whole area with this KAKS")):
->>>>>>> feature/language-switch
-=======
-        if st.button(t("Show the change for the whole district")):
->>>>>>> ui/clearer-scenario-texts
             new = predict_grid(b, g, {"kaks": k})
             st.session_state["area_kaks"] = (k, new)
         if "area_kaks" in st.session_state:
             k_, new = st.session_state["area_kaks"]
-<<<<<<< HEAD
-<<<<<<< HEAD
             v = (np.median(new) / med - 1) * 100
             st.metric(t("Typical value at KAKS {k}", k=num(k_, 2)), f"{num(np.median(new))} TL/m²",
                       t("{chg} compared with today (KAKS {k})", chg=pct(v, 1, sign=True),
@@ -770,33 +629,6 @@ def page_scenarios(basemap):
             rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], chg_all, cmap="RdYlGn", vmin=-mx, vmax=mx)
             M.add_overlay(m, rgba, bnd, t("Change (%)"))
             M.add_colorbar(m, t("Change in value"), -mx, mx, "RdYlGn", unit="%")
-=======
-            st.metric(t("Study-area median at KAKS {k}", k=num(k_, 2)), f"{num(np.median(new))} TL/m²",
-                      t("{chg} vs KAKS {k}", chg=pct((np.median(new) / med - 1) * 100, 1, sign=True),
-=======
-            v = (np.median(new) / med - 1) * 100
-            st.metric(t("Typical value at KAKS {k}", k=num(k_, 2)), f"{num(np.median(new))} TL/m²",
-                      t("{chg} compared with today (KAKS {k})", chg=pct(v, 1, sign=True),
->>>>>>> ui/clearer-scenario-texts
-                        k=num(C.REFERENCE_PARCEL["kaks"], 2)))
-            vals = dict(k=num(k_, 2), chg=pct(abs(v), 0))
-            if v > 0.5:
-                explain(t("With KAKS {k} everywhere, a typical parcel would be worth about <b>{chg} more</b>.", **vals))
-            elif v < -0.5:
-                explain(t("With KAKS {k} everywhere, a typical parcel would be worth about <b>{chg} less</b>.", **vals))
-            else:
-                explain(t("With KAKS {k} everywhere, a typical parcel would keep about the same value.", **vals))
-            m = M.base_map(map_center(), 11, basemap, S.boundary())
-            chg_all = 100 * (new / pred - 1)
-            mx = float(max(np.percentile(np.abs(chg_all), 98), 1))
-            rgba, bnd = M.grid_image(g[C.COL_LON], g[C.COL_LAT], chg_all, cmap="RdYlGn", vmin=-mx, vmax=mx)
-            M.add_overlay(m, rgba, bnd, t("Change (%)"))
-<<<<<<< HEAD
-            M.add_colorbar(m, t("Change in value"), -v, v, "RdYlGn", unit="%")
->>>>>>> feature/language-switch
-=======
-            M.add_colorbar(m, t("Change in value"), -mx, mx, "RdYlGn", unit="%")
->>>>>>> ui/clearer-scenario-texts
             st_folium(M.finish(m), height=U.MAP_HEIGHT, use_container_width=True, key="map_kaks", returned_objects=[])
             st.caption(t("Green = more valuable, red = less valuable.") + " " + note)
 
