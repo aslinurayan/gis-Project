@@ -6,6 +6,7 @@ read from the stored layers) to the merged listings, so that every row is
 one listing (parcel), and writes the public dataset files:
 
     data/processed/regression_dataset.csv     no geometry, with lon/lat and x/y (EPSG:32636)
+    data/processed/value_points.csv           the same table as CSV (lat/lon and x/y)
     data/processed/value_points.gpkg          the same table as points (layer value_points, EPSG:4326)
     data/processed/value_points_shp/value_points.shp   shapefile copy (10-character field names)
     data/processed/data_dictionary.md         meaning, unit, source, date and resolution of every column
@@ -71,6 +72,7 @@ def write_outputs(public: pd.DataFrame, private: pd.DataFrame, n_grid_cells: int
     C.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     C.RAW_DIR.mkdir(parents=True, exist_ok=True)
     public.to_csv(C.REGRESSION_DATASET, index=False)
+    public.to_csv(C.VALUE_POINTS_CSV, index=False)  # the points as a plain table (lat/lon and x/y)
     gdf = gpd.GeoDataFrame(public, geometry=gpd.points_from_xy(public[C.COL_LON], public[C.COL_LAT]),
                            crs=C.CRS_GEOGRAPHIC)
     if GPKG.exists():

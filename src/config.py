@@ -56,6 +56,7 @@ FEATURES_GRID_CANDIDATES = [
     PROCESSED_DIR / "features_grid.csv",
 ]
 VALUE_POINTS_GEOJSON = PROCESSED_DIR / "value_points.geojson"
+VALUE_POINTS_CSV = PROCESSED_DIR / "value_points.csv"
 VALUE_POINTS_SHP_DIR = PROCESSED_DIR / "value_points_shp"
 DATA_DICTIONARY = PROCESSED_DIR / "data_dictionary.md"
 FEATURE_SOURCES = PROCESSED_DIR / "feature_sources.json"

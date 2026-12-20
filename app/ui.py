@@ -11,6 +11,8 @@ from html import escape
 
 import streamlit as st
 
+from i18n import t, upper
+
 BRAND = "#11635c"
 BRAND_DARK = "#0c4a45"
 ACCENT = "#d9952b"
@@ -165,7 +167,7 @@ def page_head(number: int, title: str, what: str, steps: list[str] | None = None
     """Page number and title, then a card that says what the page does and how to use it."""
     st.markdown(f"<div class='lv-pagehead'><span class='lv-num'>{number}</span>"
                 f"<span class='lv-h'>{escape(title)}</span></div>", unsafe_allow_html=True)
-    body = f"<div class='lv-what'><b>What this page does:</b> {escape(what)}</div>"
+    body = f"<div class='lv-what'><b>{escape(t('What this page does:'))}</b> {escape(what)}</div>"
     if steps:
         body += "<div class='lv-steps'>" + "".join(
             f"<div class='lv-step'><span>{i}</span><div>{escape(t)}</div></div>"
@@ -196,7 +198,7 @@ def cards(items: list[tuple]):
 
 def verdict(label: str, color: str, band_text: str):
     """The coloured verdict banner of the fair-price check."""
-    st.markdown(f"<div class='lv-verdict' style='--tone:{color}'><span class='lv-label'>{escape(label.upper())}</span>"
+    st.markdown(f"<div class='lv-verdict' style='--tone:{color}'><span class='lv-label'>{escape(upper(label))}</span>"
                 f"<span class='lv-band'>{escape(band_text)}</span></div>", unsafe_allow_html=True)
 
 

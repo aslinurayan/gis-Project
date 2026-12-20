@@ -9,6 +9,7 @@ from matplotlib import colormaps
 from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize
 from pyproj import Transformer
 
+from i18n import num, t
 from src import config as C
 from src.value_map import INDEX_COLORS, INDEX_LABELS
 
@@ -45,13 +46,13 @@ def base_map(center, zoom=12, basemap="OpenStreetMap", boundary=None) -> folium.
     spec = BASEMAPS.get(basemap)
     if spec is not None:
         url, attr, max_zoom = spec
-        folium.TileLayer(tiles=url, attr=attr, name=basemap.split(" (")[0], max_zoom=19,
+        folium.TileLayer(tiles=url, attr=attr, name=t(basemap).split(" (")[0], max_zoom=19,
                          max_native_zoom=max_zoom).add_to(m)
     if boundary is not None:
         gj = boundary.to_crs(C.CRS_GEOGRAPHIC).__geo_interface__
-        folium.GeoJson(gj, name="Study area (outline)", style_function=lambda f: BOUNDARY_HALO,
+        folium.GeoJson(gj, name=t("Study area (outline)"), style_function=lambda f: BOUNDARY_HALO,
                        interactive=False, control=False).add_to(m)
-        folium.GeoJson(gj, name="Study area boundary", style_function=lambda f: BOUNDARY_STYLE,
+        folium.GeoJson(gj, name=t("Study area boundary"), style_function=lambda f: BOUNDARY_STYLE,
                        interactive=False).add_to(m)
     return m
 
@@ -100,7 +101,7 @@ def add_overlay(m, rgba, bounds, name):
 def index_overlay(m, lon, lat, index_values, opacity=0.7):
     norm = BoundaryNorm([0, 70, 90, 110, 130, 160, 1e9], 6)
     rgba, b = grid_image(lon, lat, index_values, cmap=ListedColormap(INDEX_COLORS), norm=norm, opacity=opacity)
-    add_overlay(m, rgba, b, "Price index (median = 100)")
+    add_overlay(m, rgba, b, t("Price index (median = 100)"))
 
 
 def legend_html(title: str, items: list[tuple[str, str]]) -> str:
@@ -119,7 +120,7 @@ def colorbar_html(title: str, vmin: float, vmax: float, cmap: str = "magma_r", u
     cm = colormaps[cmap]
     stops = ", ".join("#%02x%02x%02x" % tuple(int(255 * c) for c in cm(t)[:3]) for t in np.linspace(0, 1, 9))
     mid = (vmin + vmax) / 2
-    fmt = (lambda v: f"{v:+,.0f}") if unit == "%" else (lambda v: f"{v:,.0f}")
+    fmt = (lambda v: num(v, sign=True)) if unit == "%" else (lambda v: num(v))
     return (f'<div style="font-family:sans-serif;font-size:12px;color:#1d2b2a;width:210px;'
             f'background:rgba(255,255,255,0.94);padding:8px 11px;border-radius:10px;border:1px solid #d3ddd8;'
             f'border-top:3px solid #d9952b;box-shadow:0 2px 6px rgba(0,0,0,0.12)">'
@@ -152,10 +153,15 @@ def _add_box(m, html):
 INDEX_LEGEND = list(zip(INDEX_LABELS, INDEX_COLORS))
 
 
+def index_legend() -> list[tuple[str, str]]:
+    """The price-index legend in the chosen language."""
+    return [(t(label), color) for label, color in INDEX_LEGEND]
+
+
 def continuous_legend_items(vmin, vmax, cmap="magma_r", n=5, unit="TL/m²"):
     cm = colormaps[cmap]
     vals = np.linspace(vmin, vmax, n)
-    return [(f"{v:,.0f} {unit}", "#%02x%02x%02x" % tuple(int(255 * c) for c in cm((v - vmin) / (vmax - vmin + 1e-9))[:3]))
+    return [(f"{num(v)} {unit}", "#%02x%02x%02x" % tuple(int(255 * c) for c in cm((v - vmin) / (vmax - vmin + 1e-9))[:3]))
             for v in vals]
 
 
@@ -180,5 +186,5 @@ def _fmt(v):
     if isinstance(v, (float, np.floating)):
         if np.isnan(v):
             return "-"
-        return f"{v:,.2f}" if abs(v) < 10 else f"{v:,.0f}"
-    return str(v)
+        return num(v, 2) if abs(v) < 10 else num(v)
+    return t(v) if isinstance(v, str) else str(v)

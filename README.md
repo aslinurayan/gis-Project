@@ -103,6 +103,27 @@ The land listings ("Satılık Arsa") were collected by hand by the group.
 Every page shows the project title, the study area, the group members with
 their student numbers, the supervisor, the disclaimer and the model version.
 
+The whole interface is available in **English and Turkish**: the English /
+Türkçe switch at the top of the sidebar changes all page texts, labels, help
+texts, messages, tables, map legends and pop-ups (English is the default).
+
+### How to use the app
+
+Open the hosted app (link above) or run it locally (see *How to run*), then
+pick a page in the sidebar. The English / Türkçe switch is at the top.
+
+1. **Map & valuation:** click a place on the map to see its estimated value in TL/m².
+2. **Fair-price check:** pick a listing (or enter a new parcel) to see if its asking price is fair.
+3. **Search listings:** set your budget, area and zoning; the best-value listings come first.
+4. **Scenarios:** add a new facility or change KAKS / zoning and see how values change.
+5. **Price index map:** see which areas are cheaper or more expensive than a typical place (100).
+6. **Upload data & update model:** upload new listings as CSV or GeoJSON and retrain the model.
+7. **Model performance:** compare the models and see which features matter most.
+8. **Downloads:** download the results as CSV, GeoJSON or GeoTIFF.
+9. **About & data sources:** read about the data, the method and the terms used.
+
+The values are estimates for guidance only, not an official appraisal.
+
 ---
 
 ## Repository structure
@@ -116,6 +137,7 @@ app/
   streamlit_app.py     web GIS application (entry point)
   common.py            cached data/model loading shared by the pages
   maps.py              Folium map helpers (grid overlays, legends, listings)
+  i18n.py, i18n_tr.py  English / Turkish switch and the Turkish texts
 scripts/gee/
   golbasi_features.js  Google Earth Engine script (study area, Sentinel-2 RGB, 8 feature bands)
 src/
@@ -137,7 +159,7 @@ src/
   make_synthetic_sample.py  synthetic test data (NOT real)
   pipeline/            data and feature pipeline (study area, GEE, listings, OSM, grid, Moran's I)
 data/
-  processed/           dataset files: regression_dataset.csv, value_points (.gpkg/.geojson/.shp),
+  processed/           dataset files: regression_dataset.csv, value_points (.csv/.gpkg/.geojson/.shp),
                        features_grid.tif, study_area.geojson, data_dictionary.md
   external/            GEE and OSM downloads (git-ignored, re-exportable)
   layers/              feature layers used by src/pipeline (GEE GeoTIFFs, OSM GeoPackage)
