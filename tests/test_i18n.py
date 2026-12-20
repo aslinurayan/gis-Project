@@ -109,3 +109,11 @@ def test_every_page_opens_in_both_languages(lang):
         assert len(heads) == 1, page
     if lang == "tr":
         assert any("Danışman" in m.value for m in at.markdown)
+
+
+def test_turkish_capitals(monkeypatch):
+    monkeypatch.setattr(i18n, "lang", lambda: "tr")
+    assert i18n.upper("Adil") == "ADİL"
+    assert i18n.upper("Pahalı") == "PAHALI"
+    monkeypatch.setattr(i18n, "lang", lambda: "en")
+    assert i18n.upper("Fair") == "FAIR"
