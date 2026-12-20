@@ -107,6 +107,7 @@ The whole interface is available in **English and Turkish**: the English /
 Türkçe switch at the top of the sidebar changes all page texts, labels, help
 texts, messages, tables, map legends and pop-ups (English is the default).
 
+<<<<<<< HEAD
 ### How to use the app
 
 Open the hosted app (link above) or run it locally (see *How to run*), then
@@ -124,6 +125,8 @@ pick a page in the sidebar. The English / Türkçe switch is at the top.
 
 The values are estimates for guidance only, not an official appraisal.
 
+=======
+>>>>>>> feature/language-switch
 ---
 
 ## Repository structure
