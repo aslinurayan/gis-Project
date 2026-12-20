@@ -745,6 +745,90 @@ TR: dict[str, str] = {
         "CME434 Coğrafi Bilgi Sistemleri, Karabük Üniversitesi",
     "Gölbaşı Land Value":
         "Gölbaşı Arsa Değeri",
+    "1 to 3 km away":
+        "1-3 km uzakta",
+    "Area that changes":
+        "Değeri değişen alan",
+    "Average change in value of the land 1 to 3 km from the new facility.":
+        "Yeni tesise 1 ile 3 km uzaklıktaki arazinin değerindeki ortalama değişim.",
+    "Average change in value of the land up to 1 km from the new facility.":
+        "Yeni tesise 1 km'ye kadar uzaklıktaki arazinin değerindeki ortalama değişim.",
+    "Change the **building rights (KAKS / emsal)** or the **zoning** of one parcel and see its new value. KAKS 0.30 on a 500 m² parcel allows 150 m² of floor area.":
+        "Bir parselin **yapılaşma hakkını (KAKS / emsal)** veya **imar durumunu** değiştirin ve yeni değerini görün. 500 m²'lik parselde KAKS 0,30, 150 m² inşaat alanı demektir.",
+    "Choose a facility, **click the map** where it would be built, then press **Run scenario**. Green = land becomes more valuable, red = less valuable.":
+        "Bir tesis seçin, yapılacağı yere **haritada tıklayın**, sonra **Senaryoyu çalıştır** düğmesine basın. Yeşil = arazi değerlenir, kırmızı = değer kaybeder.",
+    "Compare the value today with the value after the change.":
+        "Bugünkü değeri değişiklikten sonraki değerle karşılaştırın.",
+    "Difference for the whole parcel":
+        "Parselin tamamı için fark",
+    "Green = more valuable, red = less valuable.":
+        "Yeşil = daha değerli, kırmızı = daha az değerli.",
+    "KAKS everywhere":
+        "Her yerde KAKS",
+    "Land within 1 km of the new {kind} would be worth about <b>{chg} less</b> on average.":
+        "Yeni {kind} yapılırsa 1 km içindeki arazinin değeri ortalama <b>{chg} düşer</b>.",
+    "Land within 1 km of the new {kind} would be worth about <b>{chg} more</b> on average.":
+        "Yeni {kind} yapılırsa 1 km içindeki arazinin değeri ortalama <b>{chg} artar</b>.",
+    "Land within 1 km of the new {kind} would keep about the same value.":
+        "Yeni {kind} yapılırsa 1 km içindeki arazinin değeri hemen hemen aynı kalır.",
+    "Make the change.":
+        "Değişikliği yapın.",
+    "Most affected spot":
+        "En çok etkilenen nokta",
+    "New facility nearby":
+        "Yakına yeni tesis",
+    "One parcel: KAKS or zoning":
+        "Tek parsel: KAKS veya imar",
+    "Parcel location: {lat} N, {lon} E. To use another place, click it on the 'Map & valuation' page.":
+        "Parsel konumu: {lat} K, {lon} D. Başka bir yer için 'Harita ve değerleme' sayfasında o yere tıklayın.",
+    "Places for which the new facility would be the closest one of its kind.":
+        "Yeni tesisin, türünün en yakını olacağı yerler.",
+    "Places that would now be closer to this kind of facility are valued again. Places that already have one closer do not change.":
+        "Bu tür bir tesise artık daha yakın olacak yerler yeniden değerlenir. Yakınında zaten bir tane olan yerler değişmez.",
+    "Same place and zoning, only the KAKS changes.":
+        "Aynı yer ve imar durumu, yalnızca KAKS değişiyor.",
+    "See how land values would change if something new were built nearby, or if the building rights (KAKS / emsal) or the zoning changed.":
+        "Yakına yeni bir şey yapılırsa ya da yapılaşma hakkı (KAKS / emsal) veya imar durumu değişirse arsa değerlerinin nasıl değişeceğini görün.",
+    "Show the change for the whole district":
+        "Tüm ilçe için değişimi göster",
+    "The biggest change at a single place on the map.":
+        "Haritadaki tek bir noktada görülen en büyük değişim.",
+    "The model learned from listing prices. A change here shows a pattern in those prices, not a proven cause.":
+        "Model ilan fiyatlarından öğrendi. Buradaki değişim bu fiyatlardaki bir eğilimi gösterir, kanıtlanmış bir neden-sonuç değildir.",
+    "There is already a {kind} closer to every place, so this new one changes nothing. Try a place far from the existing ones.":
+        "Her yerin daha yakınında zaten bir {kind} var, bu yüzden yenisi hiçbir şeyi değiştirmiyor. Mevcutlardan uzak bir yer deneyin.",
+    "Typical value at KAKS {k}":
+        "KAKS {k} ile tipik değer",
+    "Value after the change":
+        "Değişiklikten sonraki değer",
+    "Value today":
+        "Bugünkü değer",
+    "What if the plan allowed the same KAKS everywhere? Pick a KAKS and see how the whole value map would change.":
+        "Plan her yerde aynı KAKS'a izin verseydi ne olurdu? Bir KAKS seçin ve tüm değer haritasının nasıl değişeceğini görün.",
+    "Where the line is flat, the listings had no such KAKS, so the model cannot tell the difference there.":
+        "Çizginin düz olduğu yerlerde ilanlarda bu KAKS değerleri yoktu, bu yüzden model orada fark göremez.",
+    "Whole district: KAKS":
+        "Tüm ilçe: KAKS",
+    "With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value goes from {base} to <b>{after} TL/m²</b>. The whole parcel would be worth <b>{gain} less</b>.":
+        "KAKS <b>{kaks}</b> ve <b>{zoning}</b> imarıyla değer {base} yerine <b>{after} TL/m²</b> olur. Parselin tamamı <b>{gain} daha az</b> eder.",
+    "With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value goes from {base} to <b>{after} TL/m²</b>. The whole parcel would be worth <b>{gain} more</b>.":
+        "KAKS <b>{kaks}</b> ve <b>{zoning}</b> imarıyla değer {base} yerine <b>{after} TL/m²</b> olur. Parselin tamamı <b>{gain} daha fazla</b> eder.",
+    "With KAKS <b>{kaks}</b> and <b>{zoning}</b> zoning the value stays at about <b>{after} TL/m²</b>.":
+        "KAKS <b>{kaks}</b> ve <b>{zoning}</b> imarıyla değer yaklaşık <b>{after} TL/m²</b> olarak kalır.",
+    "With KAKS {k} everywhere, a typical parcel would be worth about <b>{chg} less</b>.":
+        "Her yerde KAKS {k} olsaydı tipik bir parselin değeri yaklaşık <b>{chg} düşerdi</b>.",
+    "With KAKS {k} everywhere, a typical parcel would be worth about <b>{chg} more</b>.":
+        "Her yerde KAKS {k} olsaydı tipik bir parselin değeri yaklaşık <b>{chg} artardı</b>.",
+    "With KAKS {k} everywhere, a typical parcel would keep about the same value.":
+        "Her yerde KAKS {k} olsaydı tipik bir parselin değeri hemen hemen aynı kalırdı.",
+    "Within 1 km":
+        "1 km içinde",
+    "with the details above":
+        "yukarıdaki bilgilerle",
+    "{area} m²":
+        "{area} m²",
+    "{chg} compared with today (KAKS {k})":
+        "bugüne göre {chg} (KAKS {k})",
 }
 
 # Validation messages from src/ (English there), as (regular expression, Turkish
