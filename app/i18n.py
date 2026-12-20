@@ -12,6 +12,7 @@ Numbers follow the language: 12,345.6 in English and 12.345,6 in Turkish.
 from __future__ import annotations
 
 import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from i18n_tr import TR
 
@@ -19,13 +20,17 @@ LANGS = {"en": "English", "tr": "Türkçe"}
 DEFAULT_LANG = "en"
 
 
+_last_lang = DEFAULT_LANG  # language of the last run; used only outside a run (Streamlit's test harness)
+
+
 def lang() -> str:
     """The language chosen in the sidebar ("en" or "tr")."""
-    try:
-        value = st.session_state.get("lang")
-    except Exception:  # noqa: BLE001  (outside a Streamlit run)
-        value = None
-    return value if value in LANGS else DEFAULT_LANG
+    global _last_lang
+    if get_script_run_ctx() is None:
+        return _last_lang
+    value = st.session_state.get("lang")
+    _last_lang = value if value in LANGS else DEFAULT_LANG
+    return _last_lang
 
 
 def is_tr() -> bool:
@@ -72,3 +77,16 @@ def language_switch(container) -> None:
 
     container.segmented_control("Language / Dil", list(LANGS), format_func=LANGS.get, key="lang",
                                 on_change=keep_one, label_visibility="collapsed")
+
+
+def tr_message(message: str) -> str:
+    """A validation message from src/ (always English there) in the chosen language."""
+    if not is_tr():
+        return message
+    import re
+    from i18n_tr import MESSAGE_PATTERNS
+    for pattern, turkish in MESSAGE_PATTERNS:
+        m = re.fullmatch(pattern, message, flags=re.S)
+        if m:
+            return turkish.format(*m.groups())
+    return message
