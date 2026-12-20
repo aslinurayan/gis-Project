@@ -737,6 +737,14 @@ TR: dict[str, str] = {
         "İstenen fiyatı modelin tahmininin **{pct} üzerinde**, bu yüzden **{cls}** sınıfında.",
     "Its asking price is **{pct} below** the model's estimate, so it is classed as **{cls}**.":
         "İstenen fiyatı modelin tahmininin **{pct} altında**, bu yüzden **{cls}** sınıfında.",
+    "What this page does:":
+        "Bu sayfa ne yapar:",
+    "Web GIS decision support · land value":
+        "Web CBS karar desteği · arsa değeri",
+    "CME434 Geographic Information Systems, Karabük University":
+        "CME434 Coğrafi Bilgi Sistemleri, Karabük Üniversitesi",
+    "Gölbaşı Land Value":
+        "Gölbaşı Arsa Değeri",
 }
 
 # Validation messages from src/ (English there), as (regular expression, Turkish
