@@ -142,7 +142,7 @@ src/
   make_synthetic_sample.py  synthetic test data (NOT real)
   pipeline/            data and feature pipeline (study area, GEE, listings, OSM, grid, Moran's I)
 data/
-  processed/           dataset files: regression_dataset.csv, value_points (.gpkg/.geojson/.shp),
+  processed/           dataset files: regression_dataset.csv, value_points (.csv/.gpkg/.geojson/.shp),
                        features_grid.tif, study_area.geojson, data_dictionary.md
   external/            GEE and OSM downloads (git-ignored, re-exportable)
   layers/              feature layers used by src/pipeline (GEE GeoTIFFs, OSM GeoPackage)
