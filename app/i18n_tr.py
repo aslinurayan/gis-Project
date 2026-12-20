@@ -858,6 +858,9 @@ TR: dict[str, str] = {
     "Gölbaşı Land Value":
         "Gölbaşı Arsa Değeri",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> ui/clearer-scenario-texts
     "1 to 3 km away":
         "1-3 km uzakta",
     "Area that changes":
@@ -942,8 +945,11 @@ TR: dict[str, str] = {
         "{area} m²",
     "{chg} compared with today (KAKS {k})":
         "bugüne göre {chg} (KAKS {k})",
+<<<<<<< HEAD
 =======
 >>>>>>> feature/language-switch
+=======
+>>>>>>> ui/clearer-scenario-texts
 }
 
 # Validation messages from src/ (English there), as (regular expression, Turkish
